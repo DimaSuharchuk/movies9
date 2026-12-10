@@ -29,7 +29,6 @@
         "ext-pdo": "*",
         "ext-zlib": "*",
         "composer/installers": "^2",
-        "cweagans/composer-patches": "^2.0",
         "dimasuharchuk/country-access-filter": "^2.0",
         "dimasuharchuk/micro-toolbar": "^1.0",
         "drupal/better_exposed_filters": "^7",
@@ -49,7 +48,6 @@
         "sort-packages": true,
         "allow-plugins": {
             "composer/installers": true,
-            "cweagans/composer-patches": true,
             "dealerdirect/phpcodesniffer-composer-installer": false,
             "drupal/core-composer-scaffold": true,
             "php-http/discovery": false,
@@ -73,8 +71,7 @@
             "drush/Commands/contrib/{$name}": ["type:drupal-drush"],
             "web/modules/custom/{$name}": ["type:drupal-custom-module"],
             "web/themes/custom/{$name}": ["type:drupal-custom-theme"]
-        },
-        "patches": {}
+        }
     },
     "autoload": {
         "psr-4": {

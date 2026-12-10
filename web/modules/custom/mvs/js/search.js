@@ -4,43 +4,26 @@
     return;
   }
 
-  const input = searchWrapper.querySelector("input");
+  const input = searchWrapper.querySelector('input[name="query"]');
+  const submit = searchWrapper.querySelector("#submit-search");
   const reset = searchWrapper.querySelector("#reset-search-input");
-  const searchTypeSelect = searchWrapper.querySelector("select");
+  const searchTypeMenu = searchWrapper.querySelector("#search-type-menu");
+  const searchTypeSummary = searchTypeMenu.querySelector("summary");
+  const defaultSearchType = searchTypeMenu.querySelector('input[value="multi"]');
   const searchResults = searchWrapper.querySelector("#search-results");
+  let typeSearchPending = false;
 
   /*
    * Input field events.
    */
-  input.addEventListener("input", e => {
-    switch (e.inputType) {
-      case "insertText":
-      case "insertFromPaste":
-        if (localStorage.ajaxSubmit) {
-          clearTimeout(localStorage.ajaxSubmit);
-        }
-        localStorage.ajaxSubmit = setTimeout(function () {
-          input.blur();
-          localStorage.ajaxSubmit = null;
-        }, 1500);
-
-        // Animations.
-        showResetButton();
-        break;
-    }
+  input.addEventListener("input", () => {
+    reset.classList.toggle("active", input.value !== "");
   });
 
   input.addEventListener("keydown", e => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      input.blur();
-    }
     if (e.key === "Escape") {
       hideSearchResults();
       input.blur();
-    }
-    if (e.key === "Backspace" && input.value.length === 1) {
-      hideResetButton();
     }
   });
 
@@ -48,21 +31,50 @@
     showSearchResults();
   });
 
-  /*
-   * Select list events.
-   */
-  searchTypeSelect.addEventListener("focus", () => {
-    searchTypeSelect.blur();
-    input.focus();
+  submit.addEventListener("click", showSearchResults);
+
+  searchTypeMenu.addEventListener("change", e => {
+    updateSearchTypeSummary(e.target);
+    if (input.value.trim()) {
+      searchTypeSummary.focus();
+      searchTypeMenu.open = false;
+      typeSearchPending = true;
+      submitTypeSearch();
+    }
+  });
+
+  const submitObserver = new MutationObserver(submitTypeSearch);
+  submitObserver.observe(submit, {attributes: true, attributeFilter: ["disabled"]});
+
+  searchTypeMenu.addEventListener("click", e => {
+    if (e.detail > 0 && e.target.matches('input[type="radio"]')) {
+      searchTypeSummary.focus();
+      searchTypeMenu.open = false;
+    }
+  });
+
+  searchTypeMenu.addEventListener("keydown", e => {
+    if (e.key === "Escape" && searchTypeMenu.open) {
+      searchTypeSummary.focus();
+      searchTypeMenu.open = false;
+    }
+  });
+
+  searchTypeMenu.addEventListener("focusout", e => {
+    if (e.relatedTarget && !searchTypeMenu.contains(e.relatedTarget)) {
+      searchTypeMenu.open = false;
+    }
   });
 
   /*
    * Reset button events.
    */
   reset.addEventListener("click", () => {
+    typeSearchPending = false;
     input.value = "";
     input.blur();
-    searchTypeSelect.value = "multi";
+    defaultSearchType.checked = true;
+    updateSearchTypeSummary(defaultSearchType);
     searchResults.innerHTML = "";
     hideResetButton();
   });
@@ -71,7 +83,11 @@
    * Document events.
    */
   document.body.addEventListener("click", e => {
-    if (e.target === input) {
+    if (!searchTypeMenu.contains(e.target)) {
+      searchTypeMenu.open = false;
+    }
+
+    if (searchWrapper.contains(e.target)) {
       return;
     }
 
@@ -91,13 +107,20 @@
     searchResults.style.display = "block";
   }
 
-  function showResetButton() {
-    searchTypeSelect.classList.add("active");
-    reset.classList.add("active");
-  }
-
   function hideResetButton() {
     reset.classList.remove("active");
-    searchTypeSelect.classList.remove("active");
+  }
+
+  function updateSearchTypeSummary(option) {
+    searchTypeSummary.textContent = option.labels[0].textContent.trim();
+  }
+
+  function submitTypeSearch() {
+    if (typeSearchPending && !submit.disabled) {
+      typeSearchPending = false;
+      if (input.value.trim()) {
+        submit.click();
+      }
+    }
   }
 })();

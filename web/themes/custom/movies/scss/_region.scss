@@ -28,6 +28,12 @@
   grid-template-columns: auto auto 1fr auto;
   grid-template-areas: "logo random-movie search mobile-nav";
   grid-column-gap: 20px;
+  @include mixins.media-breakpoint-down(xs) {
+    grid-template-areas:
+      "logo random-movie . mobile-nav"
+      "search search search search";
+    row-gap: 10px;
+  }
   @include mixins.media-breakpoint-up(sm) {
     grid-column-gap: 40px;
   }
@@ -168,14 +174,9 @@
         right: 0;
         background-color: variables.$bg-color-white;
         z-index: 10;
-        @media (orientation: landscape) {
-          @include mixins.media-breakpoint-down(md) {
-            top: 80px;
-          }
-        }
         // For StandWithUkraine block.
-        @media (max-width: 376px) {
-          top: 120px;
+        @include mixins.media-breakpoint-down(xs) {
+          top: 140px;
         }
 
         > *:not(:last-child) {

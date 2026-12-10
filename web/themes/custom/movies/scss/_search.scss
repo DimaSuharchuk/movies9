@@ -6,16 +6,14 @@
   align-items: center;
   background-color: variables.$bg-search;
   border-radius: 20px;
-  @include mixins.media-breakpoint-up(md) {
-    position: relative;
-  }
+  position: relative;
 
-  input {
+  input[name="query"] {
     width: 100%;
     height: 40px;
     border: none;
     border-radius: 20px;
-    padding: 0 85px 0 10px;
+    padding: 0 0 0 10px;
     background-color: transparent;
     color: variables.$text-color-main;
     @include mixins.media-breakpoint-up(lg) {
@@ -23,12 +21,6 @@
     }
     @include mixins.media-breakpoint-up(xl) {
       max-width: 310px;
-    }
-
-    &:disabled {
-      background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
-      background-size: 400% 400%;
-      animation: gradient 5s ease infinite;
     }
 
     &:focus {
@@ -40,30 +32,115 @@
 
 #search-form {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  width: 100%;
+}
+
+#submit-search {
+  --search-button-background: #{variables.$bg-color-white};
+  --search-button-text: #{variables.$text-color-main};
+
+  background-color: var(--search-button-background);
+  color: var(--search-button-text);
+  border: 0;
+  border-radius: variables.$movies-border-radius-default;
+  margin: 3px 3px 3px 0;
+  padding: 0 12px;
+  font: inherit;
+  font-weight: variables.$font-weight-normal;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--search-button-background);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+    background-size: 400% 400%;
+    color: variables.$dk_bg-color-white;
+    animation: gradient 5s ease infinite;
+    cursor: wait;
+  }
 }
 
 #search-elements-align-right {
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+}
+
+#search-type-menu {
+  --search-type-background: #{variables.$bg-color-white};
+  --search-type-text: #{variables.$text-color-main};
+  --search-type-highlight: #{variables.$bg-search};
+  --search-type-accent: #{variables.$text-color-second};
+
   position: relative;
+  color: var(--search-type-text);
 
-  select {
+  summary {
+    padding: 10px 4px;
+    cursor: pointer;
+
+    &::marker {
+      color: currentColor;
+    }
+  }
+
+  fieldset {
     position: absolute;
-    top: 48%;
-    transform: translateY(-50%);
-    right: 10px;
-    background-color: transparent;
-    color: variables.$text-color-main;
-    border: none;
-    transition-duration: 500ms;
-    cursor: context-menu;
-    z-index: 2;
+    z-index: 12;
+    inset-block-start: 100%;
+    inset-inline-end: 0;
+    min-width: max-content;
+    margin: 4px 0 0;
+    padding: 4px;
+    border: 1px solid variables.$text-color-3d;
+    border-radius: variables.$movies-border-radius-big;
+    background-color: var(--search-type-background);
+  }
 
-    &.active {
-      right: 40px;
+  .form-type-radio {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-inline-start: 8px;
+    border-radius: variables.$movies-border-radius-default;
+
+    &:hover,
+    &:focus-within {
+      background-color: var(--search-type-highlight);
     }
 
-    option {
-      background-color: variables.$bg_color-white;
+    input[type="radio"] {
+      appearance: none;
+      width: 1em;
+      height: 1em;
+      margin: 0;
+      border: 1px solid var(--search-type-text);
+      border-radius: 50%;
+      cursor: pointer;
+
+      &:checked {
+        border-color: var(--search-type-accent);
+        background-image: radial-gradient(circle, var(--search-type-accent) 0 40%, transparent 45%);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--search-type-accent);
+        outline-offset: 2px;
+      }
+
+      @media (forced-colors: active) {
+        appearance: auto;
+      }
+    }
+
+    label {
+      flex: 1;
+      padding: 10px 12px 10px 0;
+      cursor: pointer;
     }
   }
 }
@@ -72,20 +149,15 @@
  * Reset button.
  */
 #reset-search-input {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  right: 15px;
+  width: 24px;
+  text-align: center;
   font-size: 1.5em;
   cursor: pointer;
   user-select: none;
-  opacity: 0;
-  transition-duration: 500ms;
-  display: none;
+  visibility: hidden;
 
   &.active {
-    opacity: 1;
-    display: block;
+    visibility: visible;
   }
 }
 
@@ -96,16 +168,10 @@
   position: absolute;
   z-index: 11;
   width: 100%;
-  top: 45px;
+  top: calc(100% + 5px);
   padding-right: 5px;
   background-color: variables.$bg-search;
   border-radius: variables.$movies-border-radius-big;
-  @include mixins.media-breakpoint-down(sm) {
-    top: 75px;
-    left: 15px;
-    right: 15px;
-    width: auto;
-  }
 
   .teasers-list {
     max-height: 440px;
@@ -220,15 +286,21 @@
   #search-wrapper {
     background-color: variables.$dk_bg-search;
 
-    input {
+    input[name="query"] {
       color: variables.$dk_text-color-main;
     }
+  }
 
-    select {
-      option {
-        background-color: variables.$dk_bg-color-white;
-      }
-    }
+  #search-type-menu {
+    --search-type-background: #{variables.$dk_bg-color-white};
+    --search-type-text: #{variables.$dk_text-color-main};
+    --search-type-highlight: #{variables.$dk_bg-search};
+    --search-type-accent: #{variables.$dk_text-color-second};
+  }
+
+  #submit-search {
+    --search-button-background: #{variables.$dk_bg-option};
+    --search-button-text: #{variables.$dk_text-option};
   }
 
   #search-results {
@@ -242,11 +314,7 @@
 @supports (-webkit-touch-callout: none) {
   #search-results:not(:empty) {
     position: relative;
-
-    @include mixins.media-breakpoint-down(sm) {
-      top: 0;
-      left: 0;
-      right: 0;
-    }
+    top: 0;
+    grid-column: 1 / -1;
   }
 }

@@ -54,12 +54,6 @@ class Search extends FormBase {
         'placeholder' => $search_title,
         'autocomplete' => 'off',
       ],
-      '#ajax' => [
-        'callback' => '::ajaxHandler',
-        'event' => 'change',
-        'wrapper' => 'search-results',
-        'method' => 'html',
-      ],
     ];
     $form['container_right'] = [
       '#type' => 'container',
@@ -67,14 +61,19 @@ class Search extends FormBase {
         'id' => 'search-elements-align-right',
       ],
     ];
-    $form['container_right']['search_type'] = [
-      '#type' => 'select',
-      '#options' => $this->getOptions(),
-      '#ajax' => [
-        'callback' => '::ajaxHandler',
-        'wrapper' => 'search-results',
-        'method' => 'html',
+    $form['container_right']['search_types'] = [
+      '#type' => 'details',
+      '#title' => $this->getOptionLabel(TmdbSearchType::multi),
+      '#attributes' => [
+        'id' => 'search-type-menu',
       ],
+    ];
+    $form['container_right']['search_types']['search_type'] = [
+      '#type' => 'radios',
+      '#title' => $this->t('Search type', [], ['context' => 'Search']),
+      '#title_display' => 'invisible',
+      '#options' => $this->getOptions(),
+      '#default_value' => TmdbSearchType::multi->name,
     ];
     $form['container_right']['clear_input'] = [
       '#type' => 'container',
@@ -83,6 +82,19 @@ class Search extends FormBase {
       ],
       'content' => [
         '#markup' => '&times;',
+      ],
+    ];
+    $form['submit'] = [
+      '#type' => 'submit',
+      '#value' => $this->t('Search'),
+      '#id' => 'submit-search',
+      '#ajax' => [
+        'callback' => '::ajaxHandler',
+        'event' => 'click',
+        'keypress' => FALSE,
+        'wrapper' => 'search-results',
+        'method' => 'html',
+        'progress' => ['type' => 'none'],
       ],
     ];
     $form['search_results'] = [
@@ -121,7 +133,10 @@ class Search extends FormBase {
 
     $search_type_raw = $form_state->getValue('search_type');
 
-    if (!$search_type = TmdbSearchType::tryFrom($search_type_raw)) {
+    if (
+      !is_string($search_type_raw)
+      || !$search_type = TmdbSearchType::tryFrom($search_type_raw)
+    ) {
       return $response;
     }
 

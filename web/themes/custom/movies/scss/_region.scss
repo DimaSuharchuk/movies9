@@ -80,6 +80,7 @@
             border-bottom: 2px solid transparent;
             padding: 3px 0;
             user-select: none;
+            white-space: nowrap;
 
             &.is-active {
               border-bottom: 2px solid variables.$text-color-second;

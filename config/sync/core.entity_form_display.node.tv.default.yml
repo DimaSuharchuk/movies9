@@ -10,7 +10,7 @@ dependencies:
     - field.field.node.tv.field_tmdb_id
     - node.type.tv
   module:
-    - imdb
+    - tmdb
 id: node.tv.default
 targetEntityType: node
 bundle: tv

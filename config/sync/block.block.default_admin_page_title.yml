@@ -1,13 +1,13 @@
-uuid: c368a416-9b9a-49dc-ab31-bf3a1b97267a
-langcode: uk
+uuid: 0e91edbe-5c3d-479a-8855-8c4d4939e7dc
+langcode: en
 status: true
 dependencies:
   theme:
-    - claro
+    - default_admin
 _core:
-  default_config_hash: fNwDdW063tk_ktzSWzZVeQS9wzvLooVO280BQ9WrsIs
-id: claro_page_title
-theme: claro
+  default_config_hash: CaTkocqIGci5JCxUVHC6mwT3he3MSfhVvucVivgebdI
+id: default_admin_page_title
+theme: default_admin
 region: header
 weight: -30
 provider: null

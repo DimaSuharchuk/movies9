@@ -5,8 +5,8 @@ dependencies:
   config:
     - field.storage.person.field_avatar
   module:
-    - imdb
     - person
+    - tmdb
 id: person.person.field_avatar
 field_name: field_avatar
 entity_type: person

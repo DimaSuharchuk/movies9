@@ -14,7 +14,6 @@ module:
   filter: 0
   imdb: 0
   language: 0
-  layout_discovery: 0
   link: 0
   locale: 0
   menu_link_content: 0
@@ -26,6 +25,7 @@ module:
   options: 0
   path_alias: 0
   person: 0
+  snowfall: 0
   system: 0
   taxonomy: 0
   text: 0
@@ -40,5 +40,5 @@ module:
   minimal: 1000
 theme:
   movies: 0
-  claro: 0
+  default_admin: 0
 profile: minimal

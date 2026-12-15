@@ -5,8 +5,8 @@ dependencies:
   config:
     - field.field.person.person.field_avatar
   module:
-    - imdb
     - person
+    - tmdb
 id: person.person.default
 targetEntityType: person
 bundle: person

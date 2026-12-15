@@ -1,13 +1,13 @@
-uuid: dc1612be-c273-42a5-a94a-763a3d5fb464
-langcode: uk
+uuid: da7d9c13-08a4-455b-a75f-2d90e28d2b38
+langcode: en
 status: true
 dependencies:
   theme:
-    - claro
+    - default_admin
 _core:
-  default_config_hash: CdXfDmRgAvms7EQovxxWPdYi0GitxeRbVtScYK16ZH0
-id: claro_local_actions
-theme: claro
+  default_config_hash: kS_bn150yD1JkjLZ3KXzxiu_utZAeHo3lBg8JHFLv60
+id: default_admin_local_actions
+theme: default_admin
 region: content
 weight: -10
 provider: null

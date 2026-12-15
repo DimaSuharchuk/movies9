@@ -6,7 +6,7 @@ dependencies:
     - field.storage.node.field_poster
     - node.type.tv
   module:
-    - imdb
+    - tmdb
 id: node.tv.field_poster
 field_name: field_poster
 entity_type: node

@@ -10,7 +10,7 @@ dependencies:
     - field.field.node.movie.field_tmdb_id
     - node.type.movie
   module:
-    - imdb
+    - tmdb
 id: node.movie.default
 targetEntityType: node
 bundle: movie

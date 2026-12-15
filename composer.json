@@ -10,6 +10,11 @@
     },
     "repositories": [
         {
+            "name": "snowfall",
+            "type": "vcs",
+            "url": "https://github.com/DimaSuharchuk/Snowfall"
+        },
+        {
             "name": "micro-toolbar",
             "type": "vcs",
             "url": "https://github.com/DimaSuharchuk/Micro-toolbar"
@@ -31,6 +36,7 @@
         "composer/installers": "^2",
         "dimasuharchuk/country-access-filter": "^2.0",
         "dimasuharchuk/micro-toolbar": "^1.0",
+        "dimasuharchuk/snowfall": "^1.0",
         "drupal/better_exposed_filters": "^7",
         "drupal/core-composer-scaffold": "^11",
         "drupal/core-recommended": "^11",

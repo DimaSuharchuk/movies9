@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f9a552d27f81b5efaf31cfbd1c32d5f4",
+    "content-hash": "aeda99969a134d7ded1e982b93525676",
     "packages": [
         {
             "name": "asm89/stack-cors",
@@ -1008,6 +1008,38 @@
                 "issues": "https://github.com/DimaSuharchuk/Micro-toolbar/issues"
             },
             "time": "2026-12-09T14:20:01+00:00"
+        },
+        {
+            "name": "dimasuharchuk/snowfall",
+            "version": "v1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/DimaSuharchuk/Snowfall.git",
+                "reference": "8c0395d682c508de6dbf662f21f0128f44672214"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/DimaSuharchuk/Snowfall/zipball/8c0395d682c508de6dbf662f21f0128f44672214",
+                "reference": "8c0395d682c508de6dbf662f21f0128f44672214",
+                "shasum": ""
+            },
+            "require": {
+                "drupal/core": "^11.4 || ^12",
+                "php": ">=8.3"
+            },
+            "type": "drupal-module",
+            "extra": {
+                "installer-name": "snowfall"
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "A configurable canvas snowfall effect for Drupal.",
+            "support": {
+                "source": "https://github.com/DimaSuharchuk/Snowfall/tree/v1.0.0",
+                "issues": "https://github.com/DimaSuharchuk/Snowfall/issues"
+            },
+            "time": "2026-12-15T21:15:49+00:00"
         },
         {
             "name": "doctrine/lexer",

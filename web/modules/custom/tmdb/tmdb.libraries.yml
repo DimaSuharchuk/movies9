@@ -27,3 +27,6 @@ nnm:
 copy_movie_admin_info:
   js:
     js/copy-movie-admin-info.js: { }
+  dependencies:
+    - core/drupal
+    - core/once

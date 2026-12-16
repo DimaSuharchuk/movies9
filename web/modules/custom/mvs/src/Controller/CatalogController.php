@@ -3,6 +3,7 @@
 namespace Drupal\mvs\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
+use Drupal\Core\Form\FormBuilderInterface;
 use Drupal\Core\Render\RendererInterface;
 use Drupal\mvs\Catalog;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -28,6 +29,11 @@ final class CatalogController extends ControllerBase {
   }
 
   public function page(string $section, Request $request): array|JsonResponse {
+    // The header builds the AJAX search form. Skip the catalog on submission.
+    if ($request->isMethod('POST') && $request->query->has(FormBuilderInterface::AJAX_FORM_REQUEST)) {
+      return [];
+    }
+
     $langcode = $this->languageManager()->getCurrentLanguage()->getId();
     $genres = $this->catalog->genres($section, $langcode);
     // Keep bookmarked links from the previous exposed genre filter working.
@@ -35,9 +41,11 @@ final class CatalogController extends ControllerBase {
       ? self::ids($request->query->get('genres'))
       : array_filter($request->query->all('field_genres_target_id'), 'is_string');
     $selected = array_values(array_intersect(array_keys($genres), $requested));
-    $seen = self::ids($request->request->get('seen', ''));
+    // Changing filters sends an empty "seen" list.
+    $isBatch = $request->isMethod('POST') && $request->request->has('seen');
+    $seen = $isBatch ? self::ids($request->request->get('seen')) : [];
     $batch = $this->catalog->batch($section, $langcode, $selected, $seen);
-    if ($request->isMethod('POST')) {
+    if ($isBatch) {
       $response = new JsonResponse();
       $response->setEncodingOptions(JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
       return $response->setData([

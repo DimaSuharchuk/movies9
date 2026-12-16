@@ -1,28 +1,104 @@
 (Drupal => {
-  Drupal.behaviors.nodeImdbRatingUpdate = {
-    attach: context => {
-      context.querySelectorAll(".js--node-imdb-rating-placeholder").forEach(placeholder => {
-        const bundle = placeholder.getAttribute("data-bundle");
-        const tmdb_id = placeholder.getAttribute("data-id");
+  const ratingSelector = '.js--node-imdb-rating-placeholder';
+  const selector = ratingSelector + ', .js--node-original-title-placeholder';
+  const waiting = new Map();
+  const queue = new Set();
+  const resolved = new Map();
+  let active = 0;
 
-        const url = `/field/imdb-rating/node/${bundle}/${tmdb_id}`;
-        // AJAX replace.
-        ajaxReplaceImdbRatingPlaceholder(placeholder, url);
-      });
-    }
-  };
-  Drupal.behaviors.nodeOriginalTitleUpdate = {
-    attach: context => {
-      context.querySelectorAll(".js--node-original-title-placeholder").forEach(placeholder => {
-        const bundle = placeholder.getAttribute("data-bundle");
-        const tmdb_id = placeholder.getAttribute("data-id");
+  Drupal.behaviors.teaserMetadata = {
+    attach(context) {
+      if (context.matches?.(selector)) {
+        enqueue(context);
+      }
 
-        const url = `/field/original-title/node/${bundle}/${tmdb_id}`;
-        // AJAX replace.
-        ajaxReplaceOriginalTitlePlaceholder(placeholder, url);
-      });
-    }
+      context.querySelectorAll(selector).forEach(enqueue);
+
+      // Drupal may attach several fragments in the same turn.
+      if (queue.size) {
+        queueMicrotask(flush);
+      }
+    },
   };
+
+  function enqueue(element) {
+    const key = element.dataset.bundle + ':' + element.dataset.id;
+
+    if (resolved.has(key)) {
+      replace(element, resolved.get(key));
+
+      return;
+    }
+
+    if (!waiting.has(key)) {
+      waiting.set(key, new Set());
+      queue.add(key);
+    }
+
+    waiting.get(key).add(element);
+  }
+
+  function flush() {
+    while (active < 2 && queue.size) {
+      const keys = [];
+
+      for (const key of queue) {
+        queue.delete(key);
+        keys.push(key);
+
+        if (keys.length === 8) {
+          break;
+        }
+      }
+
+      active++;
+      load(keys);
+    }
+  }
+
+  async function load(keys) {
+    try {
+      const response = await fetch(Drupal.url('teasers/metadata'), {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(keys),
+      });
+
+      if (!response.ok) {
+        throw new Error('Teaser metadata: HTTP ' + response.status);
+      }
+
+      const items = await response.json();
+
+      for (const key of keys) {
+        if (items[key]) {
+          resolved.set(key, items[key]);
+        }
+
+        waiting.get(key).forEach(element => replace(element, items[key]));
+      }
+    }
+    catch (error) {
+      console.warn('Could not load teaser metadata', error);
+    }
+    finally {
+      keys.forEach(key => waiting.delete(key));
+      active--;
+      flush();
+    }
+  }
+
+  function replace(element, item) {
+    if (element.matches(ratingSelector)) {
+      element.replaceWith(buildImdbRatingFieldHtml(item?.rating || '–'));
+    }
+    else if (item?.title) {
+      element.replaceWith(buildOriginalTitleFieldHtml(item.title));
+    }
+    else {
+      element.remove();
+    }
+  }
 
   Drupal.behaviors.seasonOriginalTitleUpdate = {
     attach: context => {
@@ -164,9 +240,10 @@
     request.open("GET", url);
     request.onload = function () {
       if (this.status >= 200 && this.status < 400) {
-        if (typeof this.response === "string") {
-          // Replace placeholder with IMDb rating.
-          placeholder.replaceWith(buildOriginalTitleFieldHtml(this.response.slice(1, -1)));
+        const title = JSON.parse(this.response);
+
+        if (typeof title === 'string') {
+          placeholder.replaceWith(buildOriginalTitleFieldHtml(title));
         }
       }
     };
@@ -207,8 +284,9 @@
    */
   const buildOriginalTitleFieldHtml = title => {
     const tmdbField = document.createElement("div");
+
     tmdbField.classList.add("field", "field-original-title");
-    tmdbField.textContent = JSON.parse(`"${title.trim()}"`);
+    tmdbField.textContent = title.trim();
 
     return tmdbField;
   }

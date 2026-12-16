@@ -12,3 +12,11 @@ tmdb.nnm-magnet:
     _controller: '\Drupal\tmdb\Controller\NnmController::getTorrentMagnet'
   requirements:
     _permission: 'view nnm'
+
+tmdb.teaser_metadata:
+  path: '/teasers/metadata'
+  defaults:
+    _controller: '\Drupal\tmdb\Controller\TeaserMetadataController::load'
+  requirements:
+    _permission: 'access content'
+  methods: [POST]

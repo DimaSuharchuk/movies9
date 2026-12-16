@@ -5,7 +5,6 @@ extra-tabs:
     - core/drupal
 
 tmdb_field_post_update:
-  version: 1.0
   js:
     js/tmdb-field-post-update.js: { }
   dependencies:

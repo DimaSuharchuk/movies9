@@ -14,6 +14,9 @@ class TmdbFieldLazyBuilder implements TrustedCallbackInterface {
 
   private ImdbRating $imdb_rating;
 
+  /** @var array<string, array<int, int>> Unique TMDb IDs grouped by bundle. */
+  private array $pendingTeasers = [];
+
   public function __construct(TmdbApiAdapter $adapter, ImdbRating $rating) {
     $this->tmdb_adapter = $adapter;
     $this->imdb_rating = $rating;
@@ -148,6 +151,7 @@ class TmdbFieldLazyBuilder implements TrustedCallbackInterface {
    * @see \Drupal\tmdb\TmdbFieldLazyBuilder::renderTeaser()
    */
   public function generateTeaserPlaceholder(NodeBundle $bundle, Language $lang, array $teaser): array {
+    $this->pendingTeasers[$bundle->name][$teaser['id']] = $teaser['id'];
     return [
       '#lazy_builder' => [
         'tmdb.tmdb_field_lazy_builder:renderTeaser',
@@ -173,6 +177,19 @@ class TmdbFieldLazyBuilder implements TrustedCallbackInterface {
    * @return array
    */
   public function renderNodeImdbRatingField(string $bundle, int $tmdb_id): array {
+    // Wait for the first rating placeholder so lists built together share
+    // one query and the initial page build never waits for TMDb file reads.
+    if ($this->pendingTeasers) {
+      $ids = [];
+      foreach ($this->pendingTeasers as $name => $teasers) {
+        foreach ($teasers as $id) {
+          $ids[] = $this->tmdb_adapter->getImdbId(NodeBundle::from($name), $id, TRUE);
+        }
+      }
+      $this->pendingTeasers = [];
+      $this->imdb_rating->preload($ids);
+    }
+
     // Render field if cache exists.
     if (
       $imdb_id = $this->tmdb_adapter->getImdbId(NodeBundle::from($bundle), $tmdb_id, TRUE)

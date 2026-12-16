@@ -29,7 +29,8 @@ class ImdbRating {
    * Load the ratings needed by a group of extra fields in a single query.
    */
   public function preload(array $ids): void {
-    $this->preloaded = $this->getRatingMultiple(array_filter($ids, 'is_imdb_id'));
+    $missing = array_diff($ids, array_keys($this->preloaded));
+    $this->preloaded += $this->getRatingMultiple(array_filter($missing, 'is_imdb_id'));
   }
 
   /**

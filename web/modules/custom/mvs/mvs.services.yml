@@ -21,3 +21,13 @@ services:
     class: Drupal\mvs\TimeHelper
     arguments:
       - '@string_translation'
+
+  mvs.catalog:
+    class: Drupal\mvs\Catalog
+    arguments:
+      - '@database'
+      - '@entity_type.manager'
+      - '@cache.data'
+      - '@render_cache'
+      - '%renderer.config%'
+      - '@?imdb.rating'

@@ -7,6 +7,9 @@ use Drupal\imdb\Manager\ImdbRatingFileManager;
 
 class ImdbRating {
 
+  /** @var array<string, float> Ratings preloaded for this request. */
+  private array $preloaded = [];
+
   private ?ImdbRatingDbManager $db_manager;
 
   private ?ImdbRatingFileManager $file_manager;
@@ -23,7 +26,14 @@ class ImdbRating {
   }
 
   /**
-   * Get rating array by IMDb ID.
+   * Load the ratings needed by a group of extra fields in a single query.
+   */
+  public function preload(array $ids): void {
+    $this->preloaded = $this->getRatingMultiple(array_filter($ids, 'is_imdb_id'));
+  }
+
+  /**
+   * Get rating by IMDb ID.
    *
    * @param string $imdb_id
    *   IMDb ID.
@@ -35,7 +45,7 @@ class ImdbRating {
       return 0;
     }
 
-    return $this->getRatingMultiple([$imdb_id])[$imdb_id];
+    return $this->preloaded[$imdb_id] ?? $this->getRatingMultiple([$imdb_id])[$imdb_id];
   }
 
   /**

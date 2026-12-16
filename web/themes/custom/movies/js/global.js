@@ -26,29 +26,18 @@
     },
   };
 
-  D.behaviors.redirects = {
-    attach: () => {
-      once('teaser-redirect', '[data-redirect]').forEach(article => article.addEventListener('mousedown', evt => {
-        evt.preventDefault();
+  // Delegate navigation so appended teasers work without a new behavior pass.
+  document.addEventListener('mousedown', event => {
+    const teaser = event.target.closest('[data-redirect]');
+    if (!teaser || event.button > 1) return;
 
-        switch (evt.which) {
-          // Left click.
-          case 1:
-            // Click with ctrl.
-            if (evt.ctrlKey) {
-              window.open(article.dataset.redirect, '_blank');
-            } else {
-              location.href = article.dataset.redirect;
-            }
-            break;
-
-          // Middle click.
-          case 2:
-            window.open(article.dataset.redirect, '_blank');
-            break;
-        }
-      }));
+    event.preventDefault();
+    if (event.button === 1 || event.ctrlKey || event.metaKey) {
+      window.open(teaser.dataset.redirect, '_blank', 'noopener');
     }
-  };
+    else {
+      location.href = teaser.dataset.redirect;
+    }
+  });
 
 })(Drupal, once);

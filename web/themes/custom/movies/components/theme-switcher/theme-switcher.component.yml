@@ -2,3 +2,8 @@ $schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schema
 
 name: Theme Switcher
 status: stable
+
+libraryOverrides:
+  dependencies:
+    - core/drupal
+    - core/once

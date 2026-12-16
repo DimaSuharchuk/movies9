@@ -1,0 +1,13 @@
+.catalog {
+  section {
+    padding-bottom: 50px;
+
+    + section {
+      padding-top: 50px;
+    }
+  }
+
+  .bg-white .responsive-grid {
+    row-gap: 15px;
+  }
+}

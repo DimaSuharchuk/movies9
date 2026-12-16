@@ -1,0 +1,23 @@
+<div class="catalog" data-seen="{{ ids|join(',') }}">
+  <section class="bg-white">
+    <div class="container responsive-grid">
+      {% for id, name in genres %}
+        <div class="form-type-checkbox">
+          <input type="checkbox" id="genre-{{ id }}" value="{{ id }}" {% if id in selected %}checked{% endif %}>
+          <label for="genre-{{ id }}">{{ name }}</label>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="bg-light-gray">
+    <div class="container">
+      <div class="responsive-grid" data-results>
+        {{ items }}
+        <div class="more-button-wrapper" {% if not more %}hidden{% endif %}>
+          <button type="button">Завантажити ще</button>
+        </div>
+      </div>
+      <button type="button" class="mvs-button" hidden>{{ 'Retry'|t }}</button>
+    </div>
+  </section>
+</div>

@@ -98,3 +98,47 @@ mvs.person_tabs_ajax_handler:
     _controller: '\Drupal\mvs\Controller\PersonController::personTabsAjaxHandler'
   requirements:
     _permission: 'access content'
+
+mvs.catalog.home:
+  path: '/home'
+  defaults:
+    _controller: '\Drupal\mvs\Controller\CatalogController::page'
+    section: 'home'
+  requirements:
+    _permission: 'access content'
+  methods: [GET, POST]
+  options:
+    no_cache: TRUE
+
+mvs.catalog.movie:
+  path: '/movie'
+  defaults:
+    _controller: '\Drupal\mvs\Controller\CatalogController::page'
+    section: 'movie'
+  requirements:
+    _permission: 'access content'
+  methods: [GET, POST]
+  options:
+    no_cache: TRUE
+
+mvs.catalog.tv:
+  path: '/tv'
+  defaults:
+    _controller: '\Drupal\mvs\Controller\CatalogController::page'
+    section: 'tv'
+  requirements:
+    _permission: 'access content'
+  methods: [GET, POST]
+  options:
+    no_cache: TRUE
+
+mvs.catalog.animation:
+  path: '/animation'
+  defaults:
+    _controller: '\Drupal\mvs\Controller\CatalogController::page'
+    section: 'animation'
+  requirements:
+    _permission: 'access content'
+  methods: [GET, POST]
+  options:
+    no_cache: TRUE

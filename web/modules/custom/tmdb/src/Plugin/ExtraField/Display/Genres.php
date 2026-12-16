@@ -51,7 +51,7 @@ class Genres extends ExtraTmdbFieldDisplayBase {
   }
 
   /**
-   * Build genres links - link to main view with enabled genre filter.
+   * Build genres links - link to the catalog with enabled genre filter.
    *
    * @param TermInterface[] $genres
    * @param LanguageInterface $lang
@@ -68,10 +68,7 @@ class Genres extends ExtraTmdbFieldDisplayBase {
       $genres_links[] = [
         '#type' => 'link',
         '#title' => $genre->getTranslation($langcode)->getName(),
-        '#url' => Url::fromRoute(
-          'view.movies.home',
-          ["field_genres_target_id[$genre_id]" => $genre_id],
-        ),
+        '#url' => Url::fromRoute('mvs.catalog.home', [], ['query' => ['genres' => $genre_id]]),
       ];
     }
 

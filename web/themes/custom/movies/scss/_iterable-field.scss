@@ -219,14 +219,6 @@
 
 
 /**
- * Views using "infinite scroll".
- */
-.views-infinite-scroll-content-wrapper {
-  @extend .responsive-grid;
-}
-
-
-/**
  * DARK THEME.
  */
 [data-theme=dark] {

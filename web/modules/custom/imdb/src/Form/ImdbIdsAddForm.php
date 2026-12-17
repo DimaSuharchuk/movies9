@@ -2,18 +2,16 @@
 
 namespace Drupal\imdb\Form;
 
-use Drupal\Core\Database\Connection;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\mvs\NodeImdbLookup;
 use Symfony\Component\DependencyInjection\ContainerInterface;
-use function array_diff;
-use function array_unique;
 use function defined;
 use function is_imdb_id;
 
 class ImdbIdsAddForm extends FormBase {
 
-  private Connection $db;
+  private NodeImdbLookup $lookup;
 
   /**
    * {@inheritDoc}
@@ -22,7 +20,7 @@ class ImdbIdsAddForm extends FormBase {
     $instance = parent::create($container);
 
     $instance->messenger = $container->get('messenger');
-    $instance->db = $container->get('database');
+    $instance->lookup = $container->get('mvs.node_imdb_lookup');
 
     return $instance;
   }
@@ -77,25 +75,21 @@ class ImdbIdsAddForm extends FormBase {
 
     // Collect valid IDs.
     $imdb_ids = [];
+
     foreach ($input_ids as $input_id) {
       if (is_imdb_id($input_id)) {
-        $imdb_ids[] = $input_id;
+        $imdb_ids[$input_id] = $input_id;
       }
     }
 
     if ($imdb_ids) {
-      $query = $this->db->select('node_revision__field_imdb_id', 'i')
-        ->fields('i', ['field_imdb_id_value'])
-        ->condition('i.field_imdb_id_value', $imdb_ids, 'IN')
-        ->condition('a.field_approved_value', 1);
-      $query->leftJoin('node__field_approved', 'a', 'a.entity_id = i.entity_id');
-      $imdb_ids_in_db = $query->execute()->fetchCol();
-      $new_imdb_ids = array_diff($imdb_ids, $imdb_ids_in_db);
+      $imdb_ids_in_db = $this->lookup->find(array_values($imdb_ids), TRUE);
+      $new_imdb_ids = array_diff_key($imdb_ids, array_flip($imdb_ids_in_db));
 
       if ($new_imdb_ids) {
         $operations = [];
 
-        foreach (array_unique($new_imdb_ids) as $imdb_id) {
+        foreach ($new_imdb_ids as $imdb_id) {
           $operations[] = ['imdb_nodes_insert_batch', [$imdb_id]];
         }
 

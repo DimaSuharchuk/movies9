@@ -23,15 +23,10 @@ use function is_imdb_id;
 
 readonly class EntityCreator {
 
-  /**
-   * EntityCreator constructor.
-   *
-   * @param \Drupal\Core\Entity\EntityTypeManager $entity_type_manager
-   * @param \Drupal\mvs\EntityFinder $finder
-   */
   public function __construct(
     private EntityTypeManager $entity_type_manager,
     private EntityFinder $finder,
+    private NodeImdbLookup $lookup,
   ) {}
 
   /**
@@ -75,15 +70,12 @@ readonly class EntityCreator {
       'uid' => 1,
       'title' => $teaser->title_en,
       'field_tmdb_id' => $teaser->tmdb_id,
-      'field_imdb_id' => $teaser->imdb_id,
       'field_approved' => $approved,
       'field_genres' => array_values($genres),
-      'field_poster' => $teaser->posterPath(Language::en),
     ]);
     $node->addTranslation(Language::uk->value, [
       'uid' => 1,
       'title' => $teaser->title_uk,
-      'field_poster' => $teaser->posterPath(Language::uk),
     ]);
 
     try {
@@ -172,11 +164,15 @@ readonly class EntityCreator {
    * @return bool
    */
   public function updateNodeApprovedStatus(string $imdb_id): bool {
-    /** @var Node $node */
-    if ($node = $this->finder->findNodes()
-      ->byImdbId($imdb_id)
-      ->loadEntities()
-      ->execute()) {
+    $id = array_key_first($this->lookup->find([$imdb_id]));
+
+    if (!$id) {
+      return FALSE;
+    }
+
+    $storage = $this->entity_type_manager->getStorage('node');
+
+    if ($node = $storage->load($id)) {
       // Node exists and status already TRUE.
       if ($node->{'field_approved'}->value) {
         return TRUE;

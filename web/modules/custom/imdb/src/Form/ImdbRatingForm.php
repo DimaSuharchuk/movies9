@@ -2,7 +2,6 @@
 
 namespace Drupal\imdb\Form;
 
-use Drupal;
 use Drupal\Core\Datetime\DateFormatter;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
@@ -10,6 +9,7 @@ use Drupal\Core\State\State;
 use Drupal\imdb\Manager\ImdbRatingDbManager;
 use Drupal\imdb\Manager\ImdbRatingFileManager;
 use Exception;
+use Drupal\mvs\NodeImdbLookup;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use function array_chunk;
 
@@ -18,6 +18,8 @@ class ImdbRatingForm extends FormBase {
   private ?ImdbRatingDbManager $ratingDbManager;
 
   private ?ImdbRatingFileManager $ratingFileManager;
+
+  private NodeImdbLookup $lookup;
 
   private ?State $state;
 
@@ -31,6 +33,7 @@ class ImdbRatingForm extends FormBase {
 
     $instance->ratingDbManager = $container->get('imdb.rating.manager.db');
     $instance->ratingFileManager = $container->get('imdb.rating.manager.file');
+    $instance->lookup = $container->get('mvs.node_imdb_lookup');
     $instance->state = $container->get('state');
     $instance->dateFormatter = $container->get('date.formatter');
 
@@ -97,11 +100,7 @@ class ImdbRatingForm extends FormBase {
     // Create queue.
     $operations = [];
 
-    $imdb_ids = Drupal::database()
-      ->select('node__field_imdb_id', 'n')
-      ->fields('n', ['field_imdb_id_value'])
-      ->execute()
-      ->fetchCol();
+    $imdb_ids = array_values($this->lookup->find());
 
     foreach (array_chunk($imdb_ids, 10000) as $chunk) {
       /** @see \imdb_rating_insert_batch() */

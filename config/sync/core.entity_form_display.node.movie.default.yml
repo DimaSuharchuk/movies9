@@ -5,8 +5,6 @@ dependencies:
   config:
     - field.field.node.movie.field_approved
     - field.field.node.movie.field_genres
-    - field.field.node.movie.field_imdb_id
-    - field.field.node.movie.field_poster
     - field.field.node.movie.field_tmdb_id
     - node.type.movie
   module:
@@ -38,20 +36,6 @@ content:
       match_limit: 10
       size: 60
       placeholder: ''
-    third_party_settings: {  }
-  field_imdb_id:
-    type: string_textfield
-    weight: 125
-    region: content
-    settings:
-      size: 60
-      placeholder: ''
-    third_party_settings: {  }
-  field_poster:
-    type: tmdb_image_textfield
-    weight: 123
-    region: content
-    settings: {  }
     third_party_settings: {  }
   field_tmdb_id:
     type: number

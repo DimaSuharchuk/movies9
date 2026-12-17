@@ -6,8 +6,6 @@ dependencies:
     - core.entity_view_mode.node.trailers
     - field.field.node.tv.field_approved
     - field.field.node.tv.field_genres
-    - field.field.node.tv.field_imdb_id
-    - field.field.node.tv.field_poster
     - field.field.node.tv.field_tmdb_id
     - node.type.tv
   module:
@@ -47,10 +45,10 @@ hidden:
   extra_field_tabs: true
   extra_field_title: true
   extra_field_tv_release_years: true
+  extra_field_tv_runtime: true
+  extra_field_uakino: true
   field_approved: true
   field_genres: true
-  field_imdb_id: true
-  field_poster: true
   field_tmdb_id: true
   langcode: true
   links: true

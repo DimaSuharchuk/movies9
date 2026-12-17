@@ -133,61 +133,104 @@ class TmdbTeaser implements TrustedCallbackInterface {
    * Resolve the complete list only after a render cache miss.
    */
   public function prepareList(array $build): array {
-    $bundle = $build['#bundle'];
-    $lang = $build['#language'];
-    $storage = $bundle === NodeBundle::movie ? $this->movies : $this->tv;
-    $rows = $storage->loadMultiple($build['#ids']);
-
-    $this->ratings->preload(array_filter(array_column($rows, 'imdb_id')));
-
-    $now = $this->time->getRequestTime();
-    $items = [];
+    $name = $build['#bundle']->value;
+    $ids = $build['#ids'];
+    $cards = $this->cards([$name => $ids], $build['#language']);
     $max_age = Cache::PERMANENT;
+    $items = [];
 
-    foreach ($build['#ids'] as $id) {
-      $row = $rows[$id] ?? NULL;
-      $title = $row?->title($lang);
-      $ttl = $row ? $row->expires - $now : 0;
+    foreach ($ids as $id) {
+      $card = $cards[$name][$id] ?? NULL;
+      $max_age = Cache::mergeMaxAges($max_age, $card['ttl'] ?? self::RETRY_AFTER);
+      $build['#cache']['tags'][] = "tmdb_{$name}_teaser:$id";
 
-      if (!$title || $ttl <= 0) {
-        $this->refresh->schedule($bundle, $id, $lang);
-        $ttl = self::RETRY_AFTER;
+      if ($card) {
+        $items[] = $card['item'];
       }
-
-      $max_age = Cache::mergeMaxAges($max_age, $ttl);
-      $build['#cache']['tags'][] = $storage->cacheTag($id);
-
-      if (!$title) {
-        continue;
-      }
-
-      $rating = match ($row->imdb_id) {
-        NULL => $this->tmdb_lazy->ratingPlaceholder($bundle->value, $id),
-        '' => '–',
-        default => $this->ratings->getRating($row->imdb_id),
-      };
-
-      $original_title = NULL;
-
-      if ($lang !== Language::en) {
-        $original_title = $row->title_en
-          ?? $this->tmdb_lazy->originalTitlePlaceholder($bundle->value, $id);
-      }
-
-      $items[] = [
-        'bundle' => $bundle->value,
-        'tmdb_id' => $id,
-        'poster' => $row->posterPath($lang),
-        'title' => $title,
-        'imdb_rating' => $rating,
-        'original_title' => $original_title,
-      ];
     }
 
     $build['#items'] = $items;
     $build['#cache']['max-age'] = $max_age;
 
     return $build;
+  }
+
+  /**
+   * Load each bundle once and preload ratings across the entire batch.
+   *
+   * @param array<string, int[]> $groups
+   *   TMDb IDs grouped by bundle.
+   *
+   * @return array<string, array<int, array{item: array, tag: string, ttl: int}>>
+   */
+  public function cards(array $groups, Language $lang): array {
+    $loaded = [];
+    $ratings = [];
+    $cards = [];
+    $now = $this->time->getRequestTime();
+
+    foreach ($groups as $name => $ids) {
+      $storage = $name === NodeBundle::movie->value ? $this->movies : $this->tv;
+      $loaded[$name] = $storage->loadMultiple($ids);
+
+      foreach ($loaded[$name] as $row) {
+        if ($row->imdb_id) {
+          $ratings[$row->imdb_id] = $row->imdb_id;
+        }
+      }
+    }
+
+    $this->ratings->preload(array_values($ratings));
+
+    foreach ($groups as $name => $ids) {
+      $bundle = NodeBundle::from($name);
+      $rows = $loaded[$name];
+
+      foreach ($ids as $id) {
+        $row = $rows[$id] ?? NULL;
+        $title = $row?->title($lang);
+        $ttl = $row ? $row->expires - $now : 0;
+
+        if (!$title || $ttl <= 0) {
+          $this->refresh->schedule($bundle, $id, $lang);
+          $ttl = self::RETRY_AFTER;
+        }
+
+        if (!$title) {
+          continue;
+        }
+
+        $rating = match ($row->imdb_id) {
+          NULL => $this->tmdb_lazy->ratingPlaceholder($bundle->value, $id),
+          '' => '–',
+          default => $this->ratings->getRating($row->imdb_id),
+        };
+
+        $original_title = NULL;
+
+        if ($lang !== Language::en) {
+          $original_title = $row->title_en
+            ?? $this->tmdb_lazy->originalTitlePlaceholder($bundle->value, $id);
+        }
+
+        $item = [
+          'bundle' => $bundle->value,
+          'tmdb_id' => $id,
+          'poster' => $row->posterPath($lang),
+          'title' => $title,
+          'imdb_rating' => $rating,
+          'original_title' => $original_title,
+        ];
+
+        $cards[$name][$id] = [
+          'item' => $item,
+          'tag' => "tmdb_{$name}_teaser:$id",
+          'ttl' => $ttl,
+        ];
+      }
+    }
+
+    return $cards;
   }
 
 }

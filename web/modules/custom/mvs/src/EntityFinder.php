@@ -188,37 +188,11 @@ class EntityFinder {
   }
 
   /**
-   * It's a condition, that means "search by one IMDb ID".
-   *
-   * @param string $imdb_id
-   *
-   * @return $this
-   * @see EntityFinder::addCondition()
-   */
-  public function byImdbId(string $imdb_id): self {
-    $this->reduce();
-
-    return $this->byImdbIds([$imdb_id]);
-  }
-
-  /**
-   * It's a condition, that means "search by array of IMDb IDs".
-   *
-   * @param string[] $imdb_ids
-   *
-   * @return $this
-   * @see EntityFinder::addCondition()
-   */
-  public function byImdbIds(array $imdb_ids): self {
-    return $this->addCondition('field_imdb_id', $imdb_ids);
-  }
-
-  /**
    * Set additional optional conditions in a search query.
    *
    * @param string $property
    *   It should be property or field of entity.
-   *   For example, "uid", "title", "field_imdb_id" etc.
+   *   For example, "uid", "title", "field_tmdb_id" etc.
    * @param $value
    *   Value of property of field for search.
    *

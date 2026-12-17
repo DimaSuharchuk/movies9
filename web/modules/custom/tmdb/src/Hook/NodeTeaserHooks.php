@@ -24,7 +24,10 @@ final class NodeTeaserHooks {
 
   #[Hook('node_view')]
   public function view(array &$build, NodeInterface $node, EntityViewDisplayInterface $display, string $view_mode): void {
-    if ($view_mode !== 'full' || !NodeBundle::tryFrom($node->bundle())) {
+    if (
+      !in_array($view_mode, ['full', 'teaser', 'default'], TRUE)
+      || !NodeBundle::tryFrom($node->bundle())
+    ) {
       return;
     }
 
@@ -36,23 +39,17 @@ final class NodeTeaserHooks {
 
     $build['#cache']['tags'][] = 'tmdb_' . $node->bundle() . '_teaser:' . $teaser->tmdb_id;
     $build['#cache']['tags'][] = 'imdb:ratings';
-    $component = $display->getComponent('field_poster');
+
     $lang = Language::from($node->language()->getId());
     $poster = $teaser->posterPath($lang);
 
-    if (
-      !$poster
-      || ($component['type'] ?? NULL) !== 'tmdb_image_compact'
-      || !isset($build['field_poster'][0])
-    ) {
-      return;
+    if ($poster) {
+      $build['poster'] = $this->buildTmdbImageRenderableArray(
+        $view_mode === 'teaser' ? TmdbImageFormat::w185 : TmdbImageFormat::w400,
+        $poster,
+        $teaser->title($lang) ?? $node->label(),
+      );
     }
-
-    $build['field_poster'][0] = $this->buildTmdbImageRenderableArray(
-      TmdbImageFormat::tryFromKey($component['settings']['width']),
-      $poster,
-      $teaser->title($lang) ?? $node->label(),
-    );
   }
 
 }

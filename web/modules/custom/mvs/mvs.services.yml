@@ -2,11 +2,15 @@ services:
   entity_finder:
     class: Drupal\mvs\EntityFinder
     arguments: [ '@entity_type.manager' ]
+  mvs.node_imdb_lookup:
+    class: Drupal\mvs\NodeImdbLookup
+    arguments: ['@database']
   entity_creator:
     class: Drupal\mvs\EntityCreator
     arguments:
       - '@entity_type.manager'
       - '@entity_finder'
+      - '@mvs.node_imdb_lookup'
   entity_helper:
     class: Drupal\mvs\EntityHelper
     arguments:
@@ -39,8 +43,7 @@ services:
   mvs.catalog_teasers:
     class: Drupal\mvs\CatalogTeaserBuilder
     arguments:
-      - '@entity_type.manager'
+      - '@tmdb.tmdb_teaser'
       - '@mvs.catalog_teaser_cache'
       - '@renderer'
       - '%renderer.config%'
-      - '@?imdb.rating'

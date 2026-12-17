@@ -68,10 +68,13 @@ final readonly class Catalog {
     $query = $this->database->select('node_field_data', 'n')
       ->addTag('node_access')
       ->addMetaData('langcode', $langcode)
-      ->fields('n', ['nid'])
+      ->fields('n', ['nid', 'type'])
       ->condition('n.status', 1)
       ->condition('n.langcode', $langcode)
       ->condition('n.type', self::bundles($section), 'IN');
+
+    $query->innerJoin('node__field_tmdb_id', 'm', 'm.entity_id = n.nid AND m.deleted = 0');
+    $query->addField('m', 'field_tmdb_id_value', 'tmdb_id');
 
     if ($seen) {
       $query->condition('n.nid', $seen, 'NOT IN');
@@ -101,13 +104,13 @@ final readonly class Catalog {
       }
     }
 
-    $ids = $query
+    $nodes = $query
       ->orderRandom()
       ->range(0, self::SIZE + 1)
       ->execute()
-      ->fetchCol();
-    $more = count($ids) > self::SIZE;
-    $items = $this->teasers->build(array_slice($ids, 0, self::SIZE), $langcode);
+      ->fetchAllAssoc('nid');
+    $more = count($nodes) > self::SIZE;
+    $items = $this->teasers->build(array_slice($nodes, 0, self::SIZE, TRUE), $langcode);
 
     return [
       'items' => $items,

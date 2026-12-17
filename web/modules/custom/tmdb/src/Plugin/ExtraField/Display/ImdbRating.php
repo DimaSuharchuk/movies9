@@ -34,7 +34,7 @@ class ImdbRating extends ExtraTmdbFieldDisplayBase {
    * {@inheritDoc}
    */
   public function build(ContentEntityInterface $entity): array {
-    $imdb_id = $this->adapter->getNodeTeaser($entity)?->imdb_id ?? $entity->field_imdb_id->value;
+    $imdb_id = $this->adapter->getNodeTeaser($entity)?->imdb_id;
 
     $build = [];
 

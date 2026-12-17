@@ -6,8 +6,6 @@ dependencies:
     - core.entity_view_mode.node.crew
     - field.field.node.movie.field_approved
     - field.field.node.movie.field_genres
-    - field.field.node.movie.field_imdb_id
-    - field.field.node.movie.field_poster
     - field.field.node.movie.field_tmdb_id
     - node.type.movie
   module:
@@ -43,11 +41,10 @@ hidden:
   extra_field_site: true
   extra_field_tabs: true
   extra_field_title: true
+  extra_field_uakino: true
   extra_field_videos: true
   field_approved: true
   field_genres: true
-  field_imdb_id: true
-  field_poster: true
   field_tmdb_id: true
   langcode: true
   links: true

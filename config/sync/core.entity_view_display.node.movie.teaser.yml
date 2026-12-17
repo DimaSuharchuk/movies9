@@ -6,8 +6,6 @@ dependencies:
     - core.entity_view_mode.node.teaser
     - field.field.node.movie.field_approved
     - field.field.node.movie.field_genres
-    - field.field.node.movie.field_imdb_id
-    - field.field.node.movie.field_poster
     - field.field.node.movie.field_tmdb_id
     - node.type.movie
   module:
@@ -33,14 +31,6 @@ content:
     third_party_settings: {  }
     weight: 2
     region: content
-  field_poster:
-    type: tmdb_image_compact
-    label: hidden
-    settings:
-      width: w185
-    third_party_settings: {  }
-    weight: 0
-    region: content
 hidden:
   extra_field_approved: true
   extra_field_belongs_to_collection: true
@@ -60,10 +50,10 @@ hidden:
   extra_field_similar: true
   extra_field_site: true
   extra_field_tabs: true
+  extra_field_uakino: true
   extra_field_videos: true
   field_approved: true
   field_genres: true
-  field_imdb_id: true
   field_tmdb_id: true
   langcode: true
   links: true

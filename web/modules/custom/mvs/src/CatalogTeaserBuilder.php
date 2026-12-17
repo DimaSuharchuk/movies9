@@ -4,27 +4,25 @@ namespace Drupal\mvs;
 
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Cache\VariationCacheInterface;
-use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Render\RenderContext;
 use Drupal\Core\Render\RendererInterface;
-use Drupal\imdb\ImdbRating;
 use Drupal\mvs\enum\Language;
-use Drupal\node\NodeInterface;
+use Drupal\tmdb\TmdbTeaser;
 
 /**
- * Builds catalog cards in query order, loading only uncached nodes.
+ * Builds catalog cards in query order, loading only uncached teasers.
  */
 final readonly class CatalogTeaserBuilder {
 
   public function __construct(
-    private EntityTypeManagerInterface $entities,
+    private TmdbTeaser $teasers,
     private VariationCacheInterface $cache,
     private RendererInterface $renderer,
     private array $rendererConfig,
-    private ?ImdbRating $ratings,
   ) {}
 
-  public function build(array $ids, string $langcode): array {
+  public function build(array $nodes, string $langcode): array {
+    $ids = array_keys($nodes);
     $initial = new CacheableMetadata()->setCacheContexts($this->rendererConfig['required_cache_contexts']);
     $lookups = [];
     $items = array_fill_keys($ids, NULL);
@@ -45,28 +43,35 @@ final readonly class CatalogTeaserBuilder {
       return $items;
     }
 
-    $nodes = $this->entities->getStorage('node')->loadMultiple($missing);
-    $ratingIds = [];
+    $groups = [];
 
     foreach ($missing as $id) {
-      /** @var \Drupal\node\Entity\Node $node */
-      $node = $nodes[$id] ?? NULL;
+      $node = $nodes[$id];
+      $groups[$node->type][] = (int) $node->tmdb_id;
+    }
 
-      if (!$node || !$node->hasTranslation($langcode)) {
+    $cards = $this->teasers->cards($groups, Language::from($langcode));
+
+    foreach ($missing as $id) {
+      $node = $nodes[$id];
+      $card = $cards[$node->type][$node->tmdb_id] ?? NULL;
+
+      if (!$card) {
         unset($items[$id]);
 
         continue;
       }
 
-      $nodes[$id] = $node->getTranslation($langcode);
-      $ratingIds[$id] = (string) $nodes[$id]->get('field_imdb_id')->value;
-    }
+      $build = [
+        '#theme' => 'tmdb_teasers',
+        '#items' => [$card['item']],
+        '#cache' => [
+          'contexts' => $initial->getCacheContexts(),
+          'tags' => ["node:$id", 'imdb:ratings', $card['tag']],
+          'max-age' => $card['ttl'],
+        ],
+      ];
 
-    $this->ratings?->preload($ratingIds);
-
-    foreach ($ratingIds as $id => $imdbId) {
-      $rating = $this->ratings?->getRating($imdbId);
-      $build = $this->card($nodes[$id], $rating, $initial);
       $items[$id] = $this->renderCard($build, $lookups[$id][0], $initial);
     }
 
@@ -90,46 +95,6 @@ final readonly class CatalogTeaserBuilder {
     $this->cache->set($keys, $item, $metadata, $initial);
 
     return $item;
-  }
-
-  private function card(NodeInterface $node, ?float $rating, CacheableMetadata $initial): array {
-    $poster = $node->get('field_poster');
-    $access = $poster->access('view', NULL, TRUE);
-
-    $build = [
-      '#theme' => 'tmdb_teaser',
-      '#bundle' => $node->bundle(),
-      '#tmdb_id' => $node->get('field_tmdb_id')->value,
-      '#title' => $node->label(),
-      '#poster' => $access->isAllowed() ? $poster->value : NULL,
-    ];
-
-    if ($rating) {
-      $build['#imdb_rating'] = [
-        '#theme' => 'field_with_label',
-        '#label' => 'imdb',
-        '#content' => round($rating, 1),
-      ];
-    }
-
-    if (
-      $node->language()->getId() !== Language::en->name
-      && $node->hasTranslation(Language::en->name)
-    ) {
-      $build['#original_title'] = [
-        '#theme' => 'tmdb_field',
-        '#css_class' => 'original_title',
-        '#content' => $node->getTranslation(Language::en->name)->label(),
-      ];
-    }
-
-    (clone $initial)
-      ->addCacheTags(['imdb:ratings'])
-      ->addCacheableDependency($node)
-      ->addCacheableDependency($access)
-      ->applyTo($build);
-
-    return $build;
   }
 
 }

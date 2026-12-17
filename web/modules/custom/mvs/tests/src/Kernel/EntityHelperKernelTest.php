@@ -112,11 +112,66 @@ class EntityHelperKernelTest extends KernelTestBase {
     $this->assertSame('en', $node->language()->getId());
     $this->assertSame('Fake Title', $node->label());
     $this->assertSame('Fake title UA', $uk->label());
-    $this->assertSame('/en.jpg', $node->field_poster->value);
-    $this->assertSame('/uk.jpg', $uk->field_poster->value);
-    $this->assertSame('tt1234567', $uk->field_imdb_id->value);
+    $this->assertFalse($node->hasField('field_poster'));
+    $this->assertFalse($node->hasField('field_imdb_id'));
     $this->assertCount(2, $uk->field_genres);
     $this->assertSame($nid, $this->sut->prepareNode($bundle, $tmdb_id, TRUE));
+  }
+
+  public function testTeaserMigration(): void {
+    $this->installSchema('tmdb', ['tmdb_movie_teaser', 'tmdb_tv_teaser']);
+
+    foreach (['field_imdb_id', 'field_poster'] as $field) {
+      $storage = FieldStorageConfig::create([
+        'field_name' => $field,
+        'entity_type' => 'node',
+        'type' => 'string',
+      ]);
+      $storage->save();
+
+      FieldConfig::create([
+        'field_storage' => $storage,
+        'bundle' => 'movie',
+        'translatable' => $field === 'field_poster',
+      ])->save();
+    }
+
+    $storage = $this->container->get('entity_type.manager')->getStorage('node');
+    $nid = $this->sut->prepareNode(NodeBundle::movie, 999999, TRUE);
+    $node = $storage->load($nid);
+    $node->set('field_imdb_id', 'tt1234567');
+    $node->set('field_poster', '/en.jpg');
+    $node->getTranslation('uk')->set('field_poster', '/uk.jpg');
+    $node->save();
+
+    $db = $this->container->get('database');
+    $db->insert('tmdb_movie_teaser')->fields([
+      'tmdb_id' => 999999,
+      'title_uk' => 'Нова назва',
+      'poster_en' => 'fresh',
+      'expires' => 123,
+    ])->execute();
+    $db->insert('tmdb_tv_teaser')->fields([
+      'tmdb_id' => 999999,
+      'imdb_id' => 'tt7654321',
+      'expires' => 123,
+    ])->execute();
+
+    $this->container->get('module_handler')->loadInclude('tmdb', 'install');
+    tmdb_update_11003();
+    tmdb_update_11003();
+
+    $movie = $this->container->get('tmdb.movie_teaser_storage')->load(999999);
+    $this->assertSame('Нова назва', $movie->title_uk);
+    $this->assertSame('Fake Title', $movie->title_en);
+    $this->assertSame('fresh', $movie->poster_en);
+    $this->assertSame('uk', $movie->poster_uk);
+    $this->assertSame(123, $movie->expires);
+
+    $lookup = $this->container->get('mvs.node_imdb_lookup');
+    $this->assertSame([$nid => 'tt1234567'], $lookup->find());
+    $this->assertSame([], $lookup->find(['tt7654321']));
+    $this->assertSame([$nid => 'tt1234567'], $lookup->find(['tt1234567'], TRUE));
   }
 
   private function _createNodeFields() {
@@ -135,20 +190,6 @@ class EntityHelperKernelTest extends KernelTestBase {
       'cardinality' => 1,
     ])->save();
 
-    // IMDb ID.
-    FieldStorageConfig::create([
-      'field_name' => 'field_imdb_id',
-      'entity_type' => 'node',
-      'type' => 'string',
-    ])->save();
-
-    // Poster (string, якщо це кастомний field type — потрібно буде окремо реєструвати тип).
-    FieldStorageConfig::create([
-      'field_name' => 'field_poster',
-      'entity_type' => 'node',
-      'type' => 'string',
-    ])->save();
-
     // Genres — reference to taxonomy_term:genre.
     FieldStorageConfig::create([
       'field_name' => 'field_genres',
@@ -160,11 +201,11 @@ class EntityHelperKernelTest extends KernelTestBase {
       ],
     ])->save();
 
-    foreach (['field_approved', 'field_tmdb_id', 'field_imdb_id', 'field_poster', 'field_genres'] as $field) {
+    foreach (['field_approved', 'field_tmdb_id', 'field_genres'] as $field) {
       FieldConfig::create([
         'field_storage' => FieldStorageConfig::loadByName('node', $field),
         'bundle' => 'movie',
-        'translatable' => $field === 'field_poster',
+        'translatable' => FALSE,
       ])->save();
     }
   }

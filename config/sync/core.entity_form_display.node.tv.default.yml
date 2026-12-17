@@ -5,8 +5,6 @@ dependencies:
   config:
     - field.field.node.tv.field_approved
     - field.field.node.tv.field_genres
-    - field.field.node.tv.field_imdb_id
-    - field.field.node.tv.field_poster
     - field.field.node.tv.field_tmdb_id
     - node.type.tv
   module:
@@ -32,20 +30,6 @@ content:
       match_limit: 10
       size: 60
       placeholder: ''
-    third_party_settings: {  }
-  field_imdb_id:
-    type: string_textfield
-    weight: 3
-    region: content
-    settings:
-      size: 60
-      placeholder: ''
-    third_party_settings: {  }
-  field_poster:
-    type: tmdb_image_textfield
-    weight: 4
-    region: content
-    settings: {  }
     third_party_settings: {  }
   field_tmdb_id:
     type: number

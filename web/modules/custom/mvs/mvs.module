@@ -75,7 +75,7 @@ function mvs_page_attachments(array &$attachments): void {
 
       mvs_attach_meta_tag($attachments, 'title', $title);
       mvs_attach_meta_tag($attachments, 'type', NodeBundle::from($node->bundle()) == NodeBundle::movie ? 'video.movie' : 'video.tv_show');
-      $poster = $teaser?->posterPath(Language::from($current)) ?? $node->field_poster->value;
+      $poster = $teaser?->posterPath(Language::from($current));
 
       if ($poster) {
         mvs_attach_meta_tag($attachments, 'image', Constant::TMDB_IMAGE_BASE_URL . TmdbImageFormat::w780->name . $poster);

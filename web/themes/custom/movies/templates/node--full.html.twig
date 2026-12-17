@@ -12,7 +12,7 @@
 
       <div class="node-wrapper">
         <div class="poster-wrapper">
-          {{ content.field_poster }}
+          {{ content.poster }}
           {{ content.extra_field_approved }}
         </div>
 
@@ -30,7 +30,7 @@
 
           <div class="properties">
             {{ content|without(
-              'field_poster',
+              'poster',
               'extra_field_approved',
               'extra_field_tabs',
               'extra_field_genres',

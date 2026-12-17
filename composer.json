@@ -33,13 +33,15 @@
         "ext-igbinary": "*",
         "ext-pdo": "*",
         "ext-zlib": "*",
+        "chi-teck/drupal-code-generator": "4.x-dev",
         "composer/installers": "^2",
         "dimasuharchuk/country-access-filter": "*",
         "dimasuharchuk/micro-toolbar": "*",
         "dimasuharchuk/snowfall": "*",
-        "drupal/core-composer-scaffold": "^11",
-        "drupal/core-recommended": "^11",
-        "drush/drush": "^13",
+        "drupal/core-composer-scaffold": "^12",
+        "drupal/core-recommended": "^12",
+        "drush/drush": "14.x-dev",
+        "grasmash/yaml-cli": "4.x-dev",
         "php-tmdb/api": "^4"
     },
     "conflict": {
@@ -88,6 +90,6 @@
         }
     },
     "require-dev": {
-        "drupal/core-dev": "^11"
+        "drupal/core-dev": "^12"
     }
 }

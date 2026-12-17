@@ -311,25 +311,6 @@ $settings['hash_salt'] = '';
  */
 $settings['update_free_access'] = FALSE;
 
-/**
- * Fallback to HTTP for Update Status and for fetching security advisories.
- *
- * If your site fails to connect to updates.drupal.org over HTTPS (either when
- * fetching data on available updates, or when fetching the feed of critical
- * security announcements), you may uncomment this setting and set it to TRUE to
- * allow an insecure fallback to HTTP. Note that doing so will open your site up
- * to a potential man-in-the-middle attack. You should instead attempt to
- * resolve the issues before enabling this option.
- * @see https://www.drupal.org/docs/system-requirements/php-requirements#openssl
- * @see https://en.wikipedia.org/wiki/Man-in-the-middle_attack
- * @see \Drupal\update\UpdateFetcher
- * @see \Drupal\system\SecurityAdvisories\SecurityAdvisoriesFetcher
- *
- * @deprecated in drupal:11.5.0 and is removed from drupal:12.0.0. There is
- *   no replacement.
- * @see https://www.drupal.org/node/3591920
- */
-# $settings['update_fetch_with_http_fallback'] = TRUE;
 
 /**
  * External access proxy settings:
@@ -714,16 +695,14 @@ $settings['update_free_access'] = FALSE;
 /**
  * Enable HTML5 form validation.
  *
- * Drupal 12 will disable HTML5 form validation by default due to issues with
+ * Drupal disables HTML5 form validation by default due to issues with
  * usability and accessibility.  Setting this to TRUE will allow user agents to
- * continue performing client-side HTML5 validation. This prevents Drupal's
- * Form API (FAPI) validation from executing, so FAPI validation error messages
- * may not be displayed including those for required elements.
+ * perform client-side HTML5 validation. This prevents Drupal's Form API (FAPI)
+ * validation from executing, so FAPI validation error messages may not be
+ * displayed including those for required elements.
  *
- * Setting this to FALSE will cause HTML5 validation to be disabled on all
- * forms. Only Drupal's server-side validation will be executed.
- *
- * This setting will be removed in Drupal 13.
+ * This setting will be removed in Drupal 13. HTML form validation will always
+ * be disabled.
  *
  * @see https://www.drupal.org/node/3537128
  */
@@ -816,62 +795,6 @@ $settings['entity_update_batch_size'] = 50;
  * retained after a successful entity update process.
  */
 $settings['entity_update_backup'] = TRUE;
-
-/**
- * Node migration type.
- *
- * This is used to force the migration system to use the classic node migrations
- * instead of the default complete node migrations. The migration system will
- * use the classic node migration only if there are existing migrate_map tables
- * for the classic node migrations and they contain data. These tables may not
- * exist if you are developing custom migrations and do not want to use the
- * complete node migrations. Set this to TRUE to force the use of the classic
- * node migrations.
- */
-$settings['migrate_node_migrate_type_classic'] = FALSE;
-
-/**
- * The default settings for migration sources.
- *
- * These settings are used as the default settings on the Credential form at
- * /upgrade/credentials.
- *
- * - migrate_source_version - The version of the source database. This can be
- *   '6' or '7'. Defaults to '7'.
- * - migrate_source_connection - The key in the $databases array for the source
- *   site.
- * - migrate_file_public_path - The location of the source Drupal 6 or Drupal 7
- *   public files. This can be a local file directory containing the source
- *   Drupal 6 or Drupal 7 site (e.g /var/www/docroot), or the site address
- *   (e.g http://example.com).
- * - migrate_file_private_path - The location of the source Drupal 7 private
- *   files. This can be a local file directory containing the source Drupal 7
- *   site (e.g /var/www/docroot), or empty to use the same value as Public
- *   files directory.
- *
- * Sample configuration for a drupal 6 source site with the source files in a
- * local directory.
- *
- * @code
- * $settings['migrate_source_version'] = '6';
- * $settings['migrate_source_connection'] = 'migrate';
- * $settings['migrate_file_public_path'] = '/var/www/drupal6';
- * @endcode
- *
- * Sample configuration for a drupal 7 source site with public source files on
- * the source site and the private files in a local directory.
- *
- * @code
- * $settings['migrate_source_version'] = '7';
- * $settings['migrate_source_connection'] = 'migrate';
- * $settings['migrate_file_public_path'] = 'https://drupal7.com';
- * $settings['migrate_file_private_path'] = '/var/www/drupal7';
- * @endcode
- */
-# $settings['migrate_source_connection'] = '';
-# $settings['migrate_source_version'] = '';
-# $settings['migrate_file_public_path'] = '';
-# $settings['migrate_file_private_path'] = '';
 
 /**
  * Media oEmbed discovery trusted host configuration.

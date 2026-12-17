@@ -172,7 +172,14 @@ class SeasonBuilder {
     if (!$metadata['titles']) {
       return [
         '#type' => 'container',
-        '#attributes' => ['data-episode-title' => $key],
+        '#attributes' => [
+          'class' => ['field', 'field-original-title'],
+          'data-episode-title' => $key,
+        ],
+        'pending' => [
+          '#type' => 'component',
+          '#component' => 'movies:inline-loader',
+        ],
       ];
     }
 

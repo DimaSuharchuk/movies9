@@ -53,7 +53,10 @@ class TvRuntime extends ExtraTmdbFieldDisplayBase {
     $field = [
       '#theme' => 'field_with_label',
       '#label' => $this->t('series duration', [], ['context' => 'Field label']),
-      '#content' => $minutes ? $this->formatter->formatTimeFromMinutes($minutes) : '–',
+      '#content' => $minutes ? $this->formatter->formatTimeFromMinutes($minutes) : [
+        '#type' => 'component',
+        '#component' => 'movies:inline-loader',
+      ],
     ];
 
     if ($minutes) {
@@ -67,7 +70,6 @@ class TvRuntime extends ExtraTmdbFieldDisplayBase {
     return [
       '#type' => 'container',
       '#attributes' => [
-        'hidden' => TRUE,
         'data-series-runtime' => $url->toString(),
         'data-seasons' => $common['number_of_seasons'],
       ],

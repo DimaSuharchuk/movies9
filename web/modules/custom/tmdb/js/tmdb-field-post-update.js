@@ -79,6 +79,10 @@
       }
     }
     catch (error) {
+      for (const key of keys) {
+        waiting.get(key).forEach(element => replace(element, null));
+      }
+
       console.warn('Could not load teaser metadata', error);
     }
     finally {
@@ -105,7 +109,10 @@
       once('season-metadata', '[data-season-metadata]', context).forEach(marker => {
         loadSeason(marker).catch(error => {
           if (marker.isConnected) {
-            marker.closest('#js-replaceable-block').querySelectorAll('[data-episode-rating]').forEach(element => {
+            const block = marker.closest('#js-replaceable-block');
+
+            block.querySelectorAll('[data-episode-title]').forEach(element => element.remove());
+            block.querySelectorAll('[data-episode-rating]').forEach(element => {
               element.replaceWith(buildImdbRatingFieldHtml('–'));
             });
           }

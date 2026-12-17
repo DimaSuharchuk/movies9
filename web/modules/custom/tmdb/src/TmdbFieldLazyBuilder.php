@@ -83,13 +83,18 @@ class TmdbFieldLazyBuilder implements TrustedCallbackInterface {
 
   public function ratingPlaceholder(string $bundle, int $tmdb_id): array {
     return [
-      '#theme_wrappers' => [
-        'container' => [
-          '#attributes' => [
-            'class' => ['js--node-imdb-rating-placeholder'],
-            'data-bundle' => $bundle,
-            'data-id' => $tmdb_id,
-          ],
+      '#type' => 'container',
+      '#attributes' => [
+        'class' => ['js--node-imdb-rating-placeholder'],
+        'data-bundle' => $bundle,
+        'data-id' => $tmdb_id,
+      ],
+      'pending' => [
+        '#theme' => 'field_with_label',
+        '#label' => 'imdb',
+        '#content' => [
+          '#type' => 'component',
+          '#component' => 'movies:inline-loader',
         ],
       ],
       '#attached' => [
@@ -123,14 +128,15 @@ class TmdbFieldLazyBuilder implements TrustedCallbackInterface {
 
   public function originalTitlePlaceholder(string $bundle, int $tmdb_id): array {
     return [
-      '#theme_wrappers' => [
-        'container' => [
-          '#attributes' => [
-            'class' => ['js--node-original-title-placeholder'],
-            'data-bundle' => $bundle,
-            'data-id' => $tmdb_id,
-          ],
-        ],
+      '#type' => 'container',
+      '#attributes' => [
+        'class' => ['js--node-original-title-placeholder', 'field', 'field-original-title'],
+        'data-bundle' => $bundle,
+        'data-id' => $tmdb_id,
+      ],
+      'pending' => [
+        '#type' => 'component',
+        '#component' => 'movies:inline-loader',
       ],
       '#attached' => [
         'library' => ['tmdb/tmdb_field_post_update'],

@@ -14,21 +14,18 @@
         continue;
       }
 
-      if (response.status === 200) {
-        element.querySelector('.content').textContent = await response.json();
-        element.hidden = false;
-      }
-
-      return;
+      return response.status === 200 ? response.json() : null;
     }
   }
 
   Drupal.behaviors.seriesRuntime = {
     attach(context) {
       once('series-runtime', '[data-series-runtime]', context).forEach(element => {
-        loadDuration(element).catch(() => {
-          // Leave the optional field hidden if the request fails.
-        });
+        loadDuration(element)
+          .catch(() => null)
+          .then(duration => {
+            element.querySelector('.content').textContent = duration || '–';
+          });
       });
     },
   };

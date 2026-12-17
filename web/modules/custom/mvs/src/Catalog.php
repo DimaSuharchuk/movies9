@@ -6,6 +6,8 @@ use Drupal\Core\Cache\Cache;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\mvs\enum\Language;
+use Drupal\tmdb\TmdbTeaser;
 
 /**
  * Selects one random batch of published teasers in the content language.
@@ -18,7 +20,7 @@ final readonly class Catalog {
     private Connection $database,
     private EntityTypeManagerInterface $entities,
     private CacheBackendInterface $cache,
-    private CatalogTeaserBuilder $teasers,
+    private TmdbTeaser $teasers,
   ) {}
 
   public function genres(string $section, string $langcode): array {
@@ -110,13 +112,38 @@ final readonly class Catalog {
       ->execute()
       ->fetchAllAssoc('nid');
     $more = count($nodes) > self::SIZE;
-    $items = $this->teasers->build(array_slice($nodes, 0, self::SIZE, TRUE), $langcode);
+    $items = $this->cards(array_slice($nodes, 0, self::SIZE, TRUE), Language::from($langcode));
 
     return [
-      'items' => $items,
+      'items' => $items ? [
+        '#theme' => 'tmdb_teasers',
+        '#items' => $items,
+      ] : [],
       'ids' => array_keys($items),
       'more' => $more,
     ];
+  }
+
+  /**
+   * Load by bundle, then restore query order and keep node IDs for pagination.
+   */
+  private function cards(array $nodes, Language $lang): array {
+    $groups = [];
+    $items = [];
+
+    foreach ($nodes as $node) {
+      $groups[$node->type][] = (int) $node->tmdb_id;
+    }
+
+    $cards = $this->teasers->cards($groups, $lang);
+
+    foreach ($nodes as $id => $node) {
+      if (isset($cards[$node->type][$node->tmdb_id])) {
+        $items[$id] = $cards[$node->type][$node->tmdb_id]['item'];
+      }
+    }
+
+    return $items;
   }
 
 }

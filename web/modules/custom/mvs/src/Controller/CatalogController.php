@@ -17,6 +17,8 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
  */
 final class CatalogController extends ControllerBase {
 
+  private const int GENRE_LIMIT = 3;
+
   public function __construct(
     private readonly Catalog $catalog,
     private readonly RendererInterface $renderer,
@@ -41,7 +43,22 @@ final class CatalogController extends ControllerBase {
     $requested = $request->query->has('genres')
       ? self::ids($request->query->get('genres'))
       : array_filter($request->query->all('field_genres_target_id'), 'is_string');
-    $selected = array_values(array_intersect(array_keys($genres), $requested));
+    $selected = [];
+
+    foreach ($requested as $id) {
+      if (!isset($genres[$id])) {
+        continue;
+      }
+
+      $selected[$id] = (int) $id;
+
+      if (count($selected) === self::GENRE_LIMIT) {
+        break;
+      }
+    }
+
+    $selected = array_values($selected);
+
     // Changing filters sends an empty "seen" list.
     $isBatch = $request->isMethod('POST') && $request->request->has('seen');
     $seen = $isBatch ? self::ids($request->request->get('seen')) : [];
@@ -59,6 +76,7 @@ final class CatalogController extends ControllerBase {
     return [
       '#theme' => 'mvs_catalog',
       '#genres' => $genres,
+      '#genre_limit' => self::GENRE_LIMIT,
       '#selected' => $selected,
       '#items' => $batch['items'],
       '#ids' => $batch['ids'],

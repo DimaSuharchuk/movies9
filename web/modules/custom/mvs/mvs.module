@@ -19,7 +19,14 @@ use Drupal\tmdb\enum\TmdbImageFormat;
 function mvs_theme($existing, $type, $theme, $path): array {
   return [
     'mvs_catalog' => [
-      'variables' => ['genres' => [], 'selected' => [], 'items' => [], 'ids' => [], 'more' => FALSE],
+      'variables' => [
+        'genres' => [],
+        'genre_limit' => NULL,
+        'selected' => [],
+        'items' => [],
+        'ids' => [],
+        'more' => FALSE,
+      ],
     ],
     'movies_language_switcher' => [
       'variables' => [

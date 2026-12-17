@@ -1,9 +1,9 @@
-<div class="catalog" data-seen="{{ ids|join(',') }}">
+<div class="catalog" data-genre-limit="{{ genre_limit }}" data-seen="{{ ids|join(',') }}">
   <section class="bg-white">
     <div class="container responsive-grid">
       {% for id, name in genres %}
         <div class="form-type-checkbox">
-          <input type="checkbox" id="genre-{{ id }}" value="{{ id }}" {% if id in selected %}checked{% endif %}>
+          <input type="checkbox" id="genre-{{ id }}" value="{{ id }}" {% if id in selected %}checked{% elseif selected|length >= genre_limit %}disabled{% endif %}>
           <label for="genre-{{ id }}">{{ name }}</label>
         </div>
       {% endfor %}

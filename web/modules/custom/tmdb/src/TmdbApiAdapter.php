@@ -103,43 +103,6 @@ class TmdbApiAdapter {
   }
 
   /**
-   * Get YouTube videos for movie or TV show.
-   *
-   * @param NodeBundle $bundle
-   * @param int $tmdb_id
-   * @param Language $lang
-   *
-   * @return array
-   */
-  public function getVideos(NodeBundle $bundle, int $tmdb_id, Language $lang): array {
-    return $this->getFullInfoByTmdbId($bundle, $tmdb_id, $lang)['videos'] ?? [];
-  }
-
-  /**
-   * Get movie or TV cast persons from TMDb API.
-   *
-   * @param NodeBundle $bundle
-   * @param int $tmdb_id
-   *
-   * @return array
-   */
-  public function getCast(NodeBundle $bundle, int $tmdb_id, Language $lang): array {
-    return $this->getFullInfoByTmdbId($bundle, $tmdb_id, $lang)['cast'] ?? [];
-  }
-
-  /**
-   * Get movie or TV crew persons from TMDb API.
-   *
-   * @param NodeBundle $bundle
-   * @param int $tmdb_id
-   *
-   * @return array
-   */
-  public function getCrew(NodeBundle $bundle, int $tmdb_id, Language $lang): array {
-    return $this->getFullInfoByTmdbId($bundle, $tmdb_id, $lang)['crew'] ?? [];
-  }
-
-  /**
    * Fetch from TMDb API or TmdbLocalStorage recommendations for some movie or
    * TV by TMDb ID.
    *

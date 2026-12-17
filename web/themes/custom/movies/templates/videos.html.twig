@@ -1,7 +1,7 @@
 <div class="container">
   <div class="videos-wrapper">
     {% for item in items %}
-      {{ item }}
+      {{ include('@tmdb/video.html.twig', item|merge({video_language: item.language, language: language}), false) }}
     {% endfor %}
   </div>
 </div>

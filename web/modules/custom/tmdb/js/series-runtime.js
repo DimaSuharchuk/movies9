@@ -24,7 +24,7 @@
         loadDuration(element)
           .catch(() => null)
           .then(duration => {
-            element.querySelector('.content').textContent = duration || '–';
+            element.replaceWith(duration || '–');
           });
       });
     },

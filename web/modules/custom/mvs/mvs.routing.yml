@@ -34,10 +34,11 @@ mvs.random:
 mvs.node_tabs_ajax_handler:
   path: '/node/{node_id}/{tab}'
   defaults:
-    _title: 'Tab with trailers'
     _controller: '\Drupal\mvs\Controller\NodeController::nodeTabsAjaxHandler'
   requirements:
     _permission: 'access content'
+    node_id: '\d+'
+    tab: 'seasons|trailers|cast|crew|collection|related|similar'
 mvs.season_tabs_ajax_handler:
   path: '/node/{node_id}/season/{season}'
   defaults:
@@ -83,6 +84,8 @@ mvs.person_tabs_ajax_handler:
     _title: 'Tab with filmography'
     _controller: '\Drupal\mvs\Controller\PersonController::personTabsAjaxHandler'
   requirements:
+    person_id: '\d+'
+    tab: 'filmography|gallery'
     _permission: 'access content'
 
 mvs.catalog.home:

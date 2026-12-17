@@ -5,13 +5,20 @@
       {{ content.poster }}
     </div>
     <div class="imdb-rating-wrapper">
-      {{ content.extra_field_imdb_rating }}
+      {% if media.rating %}
+        <div class="field field-imdb-rating">
+          {{ include('@movies/field-with-label.html.twig', {label: 'imdb', content: media.rating}, false) }}
+        </div>
+      {% endif %}
     </div>
   </div>
 
   <div class="title-wrapper">
-    {{ content.extra_field_title }}
-    {{ content.extra_field_original_title }}
+    <div class="field field-title">{{ media.title }}</div>
+
+    {% if media.original %}
+      <div class="field field-original-title">{{ media.original }}</div>
+    {% endif %}
   </div>
 
 </article>

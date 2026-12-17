@@ -78,3 +78,45 @@ services:
     arguments:
       - '@tmdb.adapter'
       - '@imdb.rating'
+  tmdb.media_page:
+    class: Drupal\tmdb\builder\MediaPageBuilder
+    arguments:
+      - '@tmdb.adapter'
+      - '@imdb.rating'
+      - '@tmdb.media_properties'
+      - '@tmdb.media_tabs'
+      - '@current_user'
+  tmdb.media_properties:
+    class: Drupal\tmdb\builder\MediaPropertiesBuilder
+    arguments:
+      - '@date_helper'
+      - '@time_helper'
+      - '@tmdb.series_runtime'
+  tmdb.media_tabs:
+    class: Drupal\tmdb\builder\MediaTabsBuilder
+    arguments:
+      - '@tmdb.adapter'
+      - '@tmdb.tmdb_teaser'
+      - '@tmdb.season_builder'
+      - '@tmdb.credits'
+      - '@tmdb.collection'
+  tmdb.credits:
+    class: Drupal\tmdb\builder\CreditsBuilder
+    arguments:
+      - '@person.avatar'
+  tmdb.collection:
+    class: Drupal\tmdb\builder\CollectionBuilder
+    arguments:
+      - '@tmdb.adapter'
+      - '@tmdb.tmdb_teaser'
+  tmdb.person_page:
+    class: Drupal\tmdb\builder\PersonPageBuilder
+    arguments:
+      - '@tmdb.adapter'
+      - '@tmdb.person_tabs'
+      - '@date_helper'
+      - '@person.avatar'
+  tmdb.person_tabs:
+    class: Drupal\tmdb\builder\PersonTabsBuilder
+    arguments:
+      - '@tmdb.tmdb_teaser'

@@ -15,7 +15,7 @@ use Drupal\mvs\EntityHelper;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\node\Entity\Node;
-use Drupal\node\NodeViewBuilder;
+use Drupal\tmdb\builder\MediaTabsBuilder;
 use Drupal\tmdb\enum\TmdbLocalStorageType;
 use Drupal\tmdb\SeasonBuilder;
 use Drupal\tmdb\TmdbApiAdapter;
@@ -36,7 +36,7 @@ class NodeController implements ContainerInjectionInterface {
 
   private ?TmdbTeaser $tmdb_teaser;
 
-  private NodeViewBuilder $node_builder;
+  private MediaTabsBuilder $tabs;
 
   private ?SeasonBuilder $season_builder;
 
@@ -51,8 +51,7 @@ class NodeController implements ContainerInjectionInterface {
     $instance->finder = $container->get('entity_finder');
     $instance->tmdb_teaser = $container->get('tmdb.tmdb_teaser');
     $instance->language_manager = $container->get('language_manager');
-    $instance->node_builder = $container->get('entity_type.manager')
-      ->getViewBuilder('node');
+    $instance->tabs = $container->get('tmdb.media_tabs');
     $instance->season_builder = $container->get('tmdb.season_builder');
 
     return $instance;
@@ -122,17 +121,22 @@ class NodeController implements ContainerInjectionInterface {
 
     $node = Node::load($node_id);
 
-    if (!$node || !$node->access('view')) {
+    if (
+      !$node
+      || !NodeBundle::tryFrom($node->bundle())
+      || !$node->access('view')
+    ) {
       return $response->setStatusCode(404);
     }
 
     // A late automatic response must never replace a manually selected tab.
+    $lang = Language::from($this->language_manager->getCurrentLanguage()->getId());
     $initial = $tab === 'seasons' && $request->query->getBoolean('initial');
     $selector = $initial ? '#js-replaceable-block:has([data-initial-season])' : '#js-replaceable-block';
 
     $response->addCommand(new ReplaceCommand(
       $selector,
-      $this->node_builder->view($node, $tab),
+      $this->tabs->build($node, $tab, $lang),
     ));
 
     return $response;

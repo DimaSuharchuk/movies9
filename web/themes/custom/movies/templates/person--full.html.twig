@@ -1,3 +1,4 @@
+{% set profile = elements['#profile'] %}
 <article{{ attributes.addClass('node', 'person-full') }}>
   <section class="bg-white">
     <div class="container">
@@ -8,22 +9,19 @@
         </div>
 
         <div class="content-wrapper">
-          {{ content.extra_field_person_tabs }}
-          {{ content.extra_field_original_title }}
-          {{ content.extra_field_title }}
+          <div class="field field-tabs">{{ content.tabs }}</div>
 
-          <div class="properties">
-            {{ content|without(
-              'field_avatar',
-              'extra_field_person_tabs',
-              'extra_field_original_title',
-              'extra_field_title',
-              'extra_field_biography',
-              'extra_field_filmography',
-            ) }}
-          </div>
+          {% if profile.original %}
+            <div class="field field-original-title">{{ profile.original }}</div>
+          {% endif %}
 
-          {{ content.extra_field_biography }}
+          <div class="field field-title">{{ profile.title }}</div>
+
+          {{ include('@movies/media-properties.html.twig', {properties: profile.properties}, false) }}
+
+          {% if profile.biography %}
+            <div class="field field-biography">{{ profile.biography }}</div>
+          {% endif %}
         </div>
       </div>
 
@@ -31,6 +29,6 @@
   </section>
 
   <section class="bg-light-gray">
-    {{ content.extra_field_filmography }}
+    {{ content.initial_tab }}
   </section>
 </article>

@@ -9,49 +9,13 @@ dependencies:
     - field.field.node.movie.field_tmdb_id
     - node.type.movie
   module:
-    - tmdb
     - user
 id: node.movie.teaser
 targetEntityType: node
 bundle: movie
 mode: teaser
-content:
-  extra_field_imdb_rating:
-    settings: {  }
-    third_party_settings: {  }
-    weight: 1
-    region: content
-  extra_field_original_title:
-    settings: {  }
-    third_party_settings: {  }
-    weight: 3
-    region: content
-  extra_field_title:
-    settings: {  }
-    third_party_settings: {  }
-    weight: 2
-    region: content
+content: {  }
 hidden:
-  extra_field_approved: true
-  extra_field_belongs_to_collection: true
-  extra_field_cast: true
-  extra_field_copy_movie_admin_info: true
-  extra_field_crew: true
-  extra_field_genres: true
-  extra_field_imdb_id: true
-  extra_field_movie_release_date: true
-  extra_field_noname_club: true
-  extra_field_noname_sheet: true
-  extra_field_overview: true
-  extra_field_poster: true
-  extra_field_production_companies: true
-  extra_field_recommendations: true
-  extra_field_runtime: true
-  extra_field_similar: true
-  extra_field_site: true
-  extra_field_tabs: true
-  extra_field_uakino: true
-  extra_field_videos: true
   field_approved: true
   field_genres: true
   field_tmdb_id: true

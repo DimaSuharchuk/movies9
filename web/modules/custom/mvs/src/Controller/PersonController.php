@@ -5,10 +5,12 @@ namespace Drupal\mvs\Controller;
 use Drupal\Core\Ajax\AjaxResponse;
 use Drupal\Core\Ajax\ReplaceCommand;
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
-use Drupal\Core\Entity\EntityViewBuilderInterface;
+use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Url;
 use Drupal\mvs\EntityHelper;
+use Drupal\mvs\enum\Language;
 use Drupal\person\Entity\PersonEntity;
+use Drupal\tmdb\builder\PersonPageBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
@@ -16,7 +18,9 @@ class PersonController implements ContainerInjectionInterface {
 
   private ?EntityHelper $entity_helper;
 
-  private EntityViewBuilderInterface $builder;
+  private PersonPageBuilder $builder;
+
+  private LanguageManagerInterface $languages;
 
   /**
    * {@inheritDoc}
@@ -25,9 +29,8 @@ class PersonController implements ContainerInjectionInterface {
     $instance = new static();
 
     $instance->entity_helper = $container->get('entity_helper');
-    $instance->builder = $container
-      ->get('entity_type.manager')
-      ->getViewBuilder('person');
+    $instance->builder = $container->get('tmdb.person_page');
+    $instance->languages = $container->get('language_manager');
 
     return $instance;
   }
@@ -55,30 +58,21 @@ class PersonController implements ContainerInjectionInterface {
     return new RedirectResponse(Url::fromRoute('<front>')->toString());
   }
 
-  /**
-   * Replace block "js-replaceable-block" with content of some tab context.
-   *
-   * @param $person_id
-   *   Person entity ID.
-   * @param $tab
-   *   Name of tab. It must be the same as existing person view mode.
-   *
-   * @return AjaxResponse|RedirectResponse
-   */
-  public function personTabsAjaxHandler($person_id, $tab): RedirectResponse|AjaxResponse {
-    if ($person = PersonEntity::load($person_id)) {
-      $response = new AjaxResponse();
-      $response->addCommand(
-        new ReplaceCommand(
-          '#js-replaceable-block',
-          $this->builder->view($person, $tab)
-        )
-      );
+  public function personTabsAjaxHandler(int $person_id, string $tab): AjaxResponse {
+    $person = PersonEntity::load($person_id);
+    $response = new AjaxResponse();
 
-      return $response;
+    if (!$person || !$person->access('view')) {
+      return $response->setStatusCode(404);
     }
 
-    return new RedirectResponse(Url::fromRoute('<front>')->toString());
+    $lang = Language::from($this->languages->getCurrentLanguage()->getId());
+    $response->addCommand(new ReplaceCommand(
+      '#js-replaceable-block',
+      $this->builder->tab($person, $tab, $lang),
+    ));
+
+    return $response;
   }
 
 }

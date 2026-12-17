@@ -1,0 +1,10 @@
+<div class="properties">
+  {% for name, property in properties %}
+    <div class="field field-{{ name }}">
+      {{ include('@movies/field-with-label.html.twig', {
+        label: property.label,
+        content: property.value
+      }, false) }}
+    </div>
+  {% endfor %}
+</div>

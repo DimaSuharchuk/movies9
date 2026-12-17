@@ -19,33 +19,11 @@ function movies_preprocess_page(&$variables) {
  * Implements hook_preprocess_HOOK().
  */
 function movies_preprocess_node(&$variables) {
-  switch ($variables['view_mode']) {
-    case 'full':
-      $icon_properties = [];
+  $variables['media'] = $variables['elements']['#media'] ?? [];
 
-      $fields = [
-        'extra_field_copy_movie_admin_info',
-        'extra_field_uakino',
-      ];
-
-      foreach ($fields as $field) {
-        if (!empty($variables['content'][$field])) {
-          $icon_properties[] = $variables['content'][$field];
-          unset($variables['content'][$field]);
-        }
-      }
-
-      if ($icon_properties) {
-        $variables['icon_properties'] = $icon_properties;
-      }
-      break;
-
-    case 'teaser':
-      /** @var \Drupal\node\NodeInterface $node */
-      $node = $variables['node'];
-      $variables['bundle'] = $node->getType();
-      $variables['tmdb_id'] = $node->{'field_tmdb_id'}->value;
-      break;
-
+  if ($variables['view_mode'] === 'teaser') {
+    $node = $variables['node'];
+    $variables['bundle'] = $node->getType();
+    $variables['tmdb_id'] = $node->field_tmdb_id->value;
   }
 }

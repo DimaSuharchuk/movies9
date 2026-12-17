@@ -4,21 +4,43 @@ namespace Drupal\tmdb\CacheableTmdbRequest;
 
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
+use Drupal\tmdb\TeaserImporter;
 use Drupal\tmdb\TmdbLocalStorageFilePath;
 use Tmdb\Exception\TmdbApiException;
 
 class FullRequest extends CacheableTmdbRequest {
 
   /**
+   * @param TeaserImporter $importer
    * @param \Drupal\mvs\enum\NodeBundle $bundle
    * @param int $tmdb_id
    * @param \Drupal\mvs\enum\Language $lang
    */
   public function __construct(
+    private readonly TeaserImporter $importer,
     private readonly NodeBundle $bundle,
     private readonly int $tmdb_id,
     private readonly Language $lang,
   ) {
+  }
+
+  /**
+   * Refresh just the teaser without reading or replacing the full page file.
+   */
+  public function refreshTeaser(): void {
+    $this->connect = $this->createClient();
+    $api = $this->nodeApi($this->bundle);
+    $options = ['language' => $this->lang->value];
+
+    if ($this->bundle === NodeBundle::movie) {
+      $data = $api->getMovie($this->tmdb_id, $options);
+    }
+    else {
+      $options['append_to_response'] = 'external_ids';
+      $data = $api->getTvshow($this->tmdb_id, $options);
+    }
+
+    $this->importer->import($this->lang, $this->bundle, [$data]);
   }
 
   /**
@@ -59,12 +81,20 @@ class FullRequest extends CacheableTmdbRequest {
    * @inheritDoc
    */
   protected function massageBeforeSave(array $data): array {
+    $this->importer->import(
+      $this->lang,
+      $this->bundle,
+      $data['similar']['results'] ?? [],
+      $data['recommendations']['results'] ?? [],
+      [$data],
+    );
+
     $common = NodeBundle::movie === $this->bundle ? $this->purgeMovieCommonFields($data) : $this->purgeTvCommonFields($data);
     $cast = $this->purgeCastFields($data);
     $crew = $this->purgeCrewFields($data);
     $videos = $this->purgeVideosFields($data);
-    $recommendations = $data['recommendations'] ? $this->purgeRecommendationsFields($data['recommendations']) : ['results' => []];
-    $similar = $data['similar'] ? $this->purgeRecommendationsFields($data['similar']) : ['results' => []];
+    $recommendations = $this->purgeRecommendationsFields($data['recommendations'] ?? []);
+    $similar = $this->purgeRecommendationsFields($data['similar'] ?? []);
 
     return [
       'common' => $common,
@@ -142,7 +172,7 @@ class FullRequest extends CacheableTmdbRequest {
         'logo_path',
         'name',
       ]),
-      'imdb_id' => $data['external_ids']['imdb_id'],
+      'imdb_id' => $data['external_ids']['imdb_id'] ?? NULL,
       'vote_average' => $data['vote_average'],
     ];
     // Collect only genres' IDs.
@@ -174,7 +204,7 @@ class FullRequest extends CacheableTmdbRequest {
       'popularity',
     ];
 
-    return $this->allowedFieldsFilter($data['credits']['cast'], $allowed_fields);
+    return $this->allowedFieldsFilter($data['credits']['cast'] ?? [], $allowed_fields);
   }
 
   /**
@@ -195,7 +225,7 @@ class FullRequest extends CacheableTmdbRequest {
       'popularity',
     ];
 
-    return $this->allowedFieldsFilter($data['credits']['crew'], $allowed_fields);
+    return $this->allowedFieldsFilter($data['credits']['crew'] ?? [], $allowed_fields);
   }
 
   /**
@@ -206,7 +236,7 @@ class FullRequest extends CacheableTmdbRequest {
    * @return array[]|array
    */
   private function purgeVideosFields(array $data): array {
-    if ($videos = $data['videos']['results']) {
+    if ($videos = $data['videos']['results'] ?? []) {
       // Remove non-YouTube videos from TMDb API response.
       foreach ($videos as $key => $video) {
         if ($video['site'] !== 'YouTube') {

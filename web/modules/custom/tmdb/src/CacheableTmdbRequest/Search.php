@@ -4,7 +4,9 @@ namespace Drupal\tmdb\CacheableTmdbRequest;
 
 use Drupal;
 use Drupal\mvs\enum\Language;
+use Drupal\mvs\enum\NodeBundle;
 use Drupal\tmdb\enum\TmdbSearchType;
+use Drupal\tmdb\TeaserImporter;
 use Drupal\tmdb\TmdbLocalStorageFilePath;
 
 class Search extends CacheableTmdbRequest {
@@ -19,12 +21,14 @@ class Search extends CacheableTmdbRequest {
   /**
    * Constructs the Tmdb search object.
    *
+   * @param TeaserImporter $importer
    * @param TmdbSearchType $search_type
    * @param Language $lang
    * @param string $query
    * @param int $page
    */
   public function __construct(
+    private readonly TeaserImporter $importer,
     private readonly TmdbSearchType $search_type,
     private readonly Language $lang,
     string $query,
@@ -108,6 +112,11 @@ class Search extends CacheableTmdbRequest {
    * @inheritDoc
    */
   protected function massageBeforeSave(array $data): array {
+    if ($this->search_type !== TmdbSearchType::persons) {
+      $bundle = NodeBundle::tryFrom($this->getMediaType() ?? '');
+      $this->importer->import($this->lang, $bundle, $data['results']);
+    }
+
     return [
       'total_pages' => $data['total_pages'],
       'total_results' => $data['total_results'],

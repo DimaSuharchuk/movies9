@@ -3,8 +3,8 @@
 namespace Drupal\tmdb\Plugin\ExtraField\Display;
 
 use Drupal\Core\Entity\ContentEntityInterface;
+use Drupal\Core\Security\TrustedCallbackInterface;
 use Drupal\mvs_extra_field\Annotation\ExtraFieldDisplay;
-use Drupal\mvs\DateHelper;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\mvs\ImageBuilder;
@@ -22,19 +22,16 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  *   replaceable = true
  * )
  */
-class BelongsToCollection extends ExtraTmdbFieldDisplayBase {
+class BelongsToCollection extends ExtraTmdbFieldDisplayBase implements TrustedCallbackInterface {
 
   use ImageBuilder;
 
   private ?TmdbTeaser $tmdb_teaser;
 
-  private ?DateHelper $date_helper;
-
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
 
     $instance->tmdb_teaser = $container->get('tmdb.tmdb_teaser');
-    $instance->date_helper = $container->get('date_helper');
 
     return $instance;
   }
@@ -43,65 +40,50 @@ class BelongsToCollection extends ExtraTmdbFieldDisplayBase {
    * {@inheritDoc}
    */
   public function build(ContentEntityInterface $entity): array {
-    $build = [];
+    $id = $this->getCommonFieldValue('collection_id');
 
-    if ($collection = $this->getMovieCollection()) {
-      // Sort movies by release date.
-      usort($collection['teasers'], function ($a, $b) {
-        // If some movie hasn't "release date" (null returned from method), we
-        // should move that movie to the end of the collection.
-        // Set the biggest "timestamp" for movie sorting.
-        $time_a = $this->getReleaseDateTimestampByTmdbId($a['id']) ?? PHP_INT_MAX;
-        $time_b = $this->getReleaseDateTimestampByTmdbId($b['id']) ?? PHP_INT_MAX;
+    if (!$id) {
+      return [];
+    }
 
-        return $time_a <=> $time_b;
-      });
-      $build = [
-        '#theme' => 'collection',
-        '#title' => $collection['name'],
-        '#items' => $this->tmdb_teaser->buildTmdbTeasers(
-          $collection['teasers'],
-          NodeBundle::movie,
-          Language::from($entity->language()->getId()),
-          FALSE,
-        ),
-      ];
-      // If a collection has a poster.
-      if ($poster = $collection['poster_path']) {
-        $build['#poster'] = $this->buildTmdbImageRenderableArray(
-          TmdbImageFormat::w400,
-          $poster,
-          $collection['name'],
-        );
-      }
+    $lang = Language::from($entity->language()->getId());
+
+    return [
+      '#theme' => 'collection',
+      '#pre_render' => [[$this, 'prepareCollection']],
+      '#collection_id' => $id,
+      '#language' => $lang,
+      '#cache' => [
+        'keys' => ['tmdb', 'collection', $id, $lang->value],
+        'contexts' => ['languages'],
+      ],
+    ];
+  }
+
+  public static function trustedCallbacks(): array {
+    return ['prepareCollection'];
+  }
+
+  public function prepareCollection(array $build): array {
+    $lang = $build['#language'];
+    $collection = $this->adapter->getCollectionById($build['#collection_id'], $lang);
+
+    if (!$collection) {
+      return ['#markup' => '', '#cache' => ['max-age' => 0]];
+    }
+
+    $build['#title'] = $collection['name'];
+    $build['#items'] = $this->tmdb_teaser->buildTmdbTeasers($collection['movies'], NodeBundle::movie, $lang);
+
+    if ($poster = $collection['poster_path']) {
+      $build['#poster'] = $this->buildTmdbImageRenderableArray(
+        TmdbImageFormat::w400,
+        $poster,
+        $collection['name'],
+      );
     }
 
     return $build;
-  }
-
-  /**
-   * @see TmdbApiAdapter::getMovieCollection()
-   */
-  private function getMovieCollection(): ?array {
-    $tmdb_id = $this->entity->{'field_tmdb_id'}->value;
-    $lang = Language::from($this->entity->language()->getId());
-
-    return $this->adapter->getMovieCollection($tmdb_id, $lang);
-  }
-
-  /**
-   * Return Movie's release date converted to timestamp if the date exists.
-   *
-   * @param int $tmdb_id
-   *
-   * @return int|null
-   */
-  private function getReleaseDateTimestampByTmdbId(int $tmdb_id): ?int {
-    if ($common = $this->adapter->getCommonFieldsByTmdbId(NodeBundle::movie, $tmdb_id, Language::en)) {
-      return ($date_string = $common['release_date'] ?? FALSE) ? $this->date_helper->dateStringToTimestamp($date_string) : NULL;
-    }
-
-    return NULL;
   }
 
 }

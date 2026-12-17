@@ -2,7 +2,6 @@
 
 namespace Drupal\tmdb;
 
-use Drupal\Core\Cache\Cache;
 use Drupal\Core\Security\TrustedCallbackInterface;
 use Drupal\imdb\ImdbRating;
 use Drupal\mvs\enum\Language;
@@ -13,9 +12,6 @@ class TmdbFieldLazyBuilder implements TrustedCallbackInterface {
   private TmdbApiAdapter $tmdb_adapter;
 
   private ImdbRating $imdb_rating;
-
-  /** @var array<string, array<int, int>> Unique TMDb IDs grouped by bundle. */
-  private array $pendingTeasers = [];
 
   public function __construct(TmdbApiAdapter $adapter, ImdbRating $rating) {
     $this->tmdb_adapter = $adapter;
@@ -141,33 +137,6 @@ class TmdbFieldLazyBuilder implements TrustedCallbackInterface {
   }
 
   /**
-   * Generate lazy builder placeholder for movie/tv teaser.
-   *
-   * @param \Drupal\mvs\enum\NodeBundle $bundle
-   * @param \Drupal\mvs\enum\Language $lang
-   * @param array $teaser
-   *
-   * @return array
-   * @see \Drupal\tmdb\TmdbFieldLazyBuilder::renderTeaser()
-   */
-  public function generateTeaserPlaceholder(NodeBundle $bundle, Language $lang, array $teaser): array {
-    $this->pendingTeasers[$bundle->name][$teaser['id']] = $teaser['id'];
-    return [
-      '#lazy_builder' => [
-        'tmdb.tmdb_field_lazy_builder:renderTeaser',
-        [
-          $bundle->name,
-          $lang->name,
-          $teaser['id'],
-          $teaser['title'],
-          $teaser['poster_path'] ?: NULL,
-        ],
-      ],
-      '#create_placeholder' => TRUE,
-    ];
-  }
-
-  /**
    * Build a renderable array for field "IMDb Rating" of node or custom
    * placeholder like lazy builder for further processing via JS.
    *
@@ -177,30 +146,20 @@ class TmdbFieldLazyBuilder implements TrustedCallbackInterface {
    * @return array
    */
   public function renderNodeImdbRatingField(string $bundle, int $tmdb_id): array {
-    // Wait for the first rating placeholder so lists built together share
-    // one query and the initial page build never waits for TMDb file reads.
-    if ($this->pendingTeasers) {
-      $ids = [];
-      foreach ($this->pendingTeasers as $name => $teasers) {
-        foreach ($teasers as $id) {
-          $ids[] = $this->tmdb_adapter->getImdbId(NodeBundle::from($name), $id, TRUE);
-        }
-      }
-      $this->pendingTeasers = [];
-      $this->imdb_rating->preload($ids);
-    }
+    $imdb_id = $this->tmdb_adapter->getImdbId(NodeBundle::from($bundle), $tmdb_id, TRUE);
 
-    // Render field if cache exists.
-    if (
-      $imdb_id = $this->tmdb_adapter->getImdbId(NodeBundle::from($bundle), $tmdb_id, TRUE)
-    ) {
+    if ($imdb_id) {
       return [
         '#theme' => 'field_with_label',
         '#label' => 'imdb',
         '#content' => $this->imdb_rating->getRating($imdb_id),
       ];
     }
-    // Else prepare HTML for update IMDb rating later via JS.
+
+    return $this->ratingPlaceholder($bundle, $tmdb_id);
+  }
+
+  public function ratingPlaceholder(string $bundle, int $tmdb_id): array {
     return [
       '#theme_wrappers' => [
         'container' => [
@@ -227,18 +186,25 @@ class TmdbFieldLazyBuilder implements TrustedCallbackInterface {
    * @return array
    */
   public function renderNodeOriginalTitleField(string $bundle, int $tmdb_id): array {
-    // Render field if cache exists.
-    if (
-      ($common = $this->tmdb_adapter->getCommonFieldsByTmdbId(NodeBundle::tryFrom($bundle), $tmdb_id, Language::en, TRUE))
-      && !empty($common['title'])
-    ) {
+    $common = $this->tmdb_adapter->getCommonFieldsByTmdbId(
+      NodeBundle::from($bundle),
+      $tmdb_id,
+      Language::en,
+      TRUE,
+    );
+
+    if (!empty($common['title'])) {
       return [
         '#theme' => 'tmdb_field',
         '#content' => $common['title'],
         '#css_class' => 'original_title',
       ];
     }
-    // Else prepare HTML for update IMDb rating later via JS.
+
+    return $this->originalTitlePlaceholder($bundle, $tmdb_id);
+  }
+
+  public function originalTitlePlaceholder(string $bundle, int $tmdb_id): array {
     return [
       '#theme_wrappers' => [
         'container' => [
@@ -406,37 +372,6 @@ class TmdbFieldLazyBuilder implements TrustedCallbackInterface {
   }
 
   /**
-   * Build movie/tv teaser with cache.
-   *
-   * @param string $bundle_name
-   * @param string $lang_name
-   * @param int $tmdb_id
-   * @param string $teaser_title
-   * @param string|null $poster_path
-   *
-   * @return array
-   */
-  public function renderTeaser(string $bundle_name, string $lang_name, int $tmdb_id, string $teaser_title, ?string $poster_path): array {
-    $bundle = NodeBundle::from($bundle_name);
-    $lang = Language::from($lang_name);
-
-    return [
-      '#theme' => 'tmdb_teaser',
-      '#bundle' => $bundle_name,
-      '#tmdb_id' => $tmdb_id,
-      '#poster' => $poster_path,
-      '#imdb_rating' => $this->generateNodeImdbRatingPlaceholder($bundle, $tmdb_id),
-      '#title' => $teaser_title,
-      '#original_title' => $lang !== Language::en ? $this->generateNodeOriginalTitlePlaceholder($bundle, $tmdb_id) : NULL,
-      '#cache' => [
-        'keys' => ['tmdb', 'teaser', $tmdb_id, $bundle_name, $lang_name],
-        'contexts' => ['languages'],
-        'max-age' => Cache::PERMANENT,
-      ],
-    ];
-  }
-
-  /**
    * {@inheritDoc}
    */
   public static function trustedCallbacks(): array {
@@ -447,7 +382,6 @@ class TmdbFieldLazyBuilder implements TrustedCallbackInterface {
       'renderSeasonImdbRatingField',
       'renderEpisodeImdbRatingField',
       'renderEpisodeOriginalTitleField',
-      'renderTeaser',
     ];
   }
 

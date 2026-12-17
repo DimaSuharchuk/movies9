@@ -220,6 +220,11 @@ class NodeController implements ContainerInjectionInterface {
       ? $this->adapter->getRecommendations($bundle, $tmdb_id, $lang, $page)
       : $this->adapter->getSimilar($bundle, $tmdb_id, $lang, $page);
 
+    // Leave the button available for another attempt if TMDb failed.
+    if (!$r) {
+      return $response;
+    }
+
     // Build attachable TMDb teasers for appending to previous page teasers.
     $attachable_teasers = $this->tmdb_teaser->buildAttachableTmdbTeasers(
       $storage_type,

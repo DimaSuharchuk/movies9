@@ -1,0 +1,147 @@
+<?php
+
+/**
+ * @file
+ * Schema and database updates for TMDb.
+ */
+
+/**
+ * Implements hook_schema().
+ */
+function tmdb_schema(): array {
+  $schema = [];
+
+  $schema['tmdb_movie_teaser'] = [
+    'description' => 'Stores localized movie teasers shared across TMDb lists.',
+    'fields' => [
+      'tmdb_id' => [
+        'description' => 'TMDb ID within the media type.',
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+      ],
+      'title_uk' => [
+        'description' => 'Ukrainian movie title or TV series name.',
+        'type' => 'varchar',
+        'length' => 128,
+        'not null' => FALSE,
+      ],
+      'title_en' => [
+        'description' => 'English movie title or TV series name.',
+        'type' => 'varchar',
+        'length' => 128,
+        'not null' => FALSE,
+      ],
+      'poster_uk' => [
+        'description' => 'Ukrainian poster filename without the slash and .jpg extension.',
+        'type' => 'char',
+        'length' => 27,
+        'not null' => FALSE,
+      ],
+      'poster_en' => [
+        'description' => 'English poster filename without the slash and .jpg extension.',
+        'type' => 'char',
+        'length' => 27,
+        'not null' => FALSE,
+      ],
+      'imdb_id' => [
+        'description' => 'IMDb title ID used to look up the rating in {imdb_rating}.',
+        'type' => 'varchar',
+        'length' => 10,
+        'not null' => FALSE,
+      ],
+      'release_year' => [
+        'description' => 'Year of the movie release.',
+        'type' => 'int',
+        'size' => 'small',
+        'unsigned' => TRUE,
+        'not null' => FALSE,
+      ],
+      'expires' => [
+        'description' => 'Unix timestamp after which the teaser should be refreshed on demand.',
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+      ],
+    ],
+    'primary key' => ['tmdb_id'],
+  ];
+
+  $schema['tmdb_tv_teaser'] = [
+    'description' => 'Stores localized TV series teasers shared across TMDb lists.',
+    'fields' => [
+      'tmdb_id' => [
+        'description' => 'TMDb ID within the media type.',
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+      ],
+      'title_uk' => [
+        'description' => 'Ukrainian movie title or TV series name.',
+        'type' => 'varchar',
+        'length' => 128,
+        'not null' => FALSE,
+      ],
+      'title_en' => [
+        'description' => 'English movie title or TV series name.',
+        'type' => 'varchar',
+        'length' => 128,
+        'not null' => FALSE,
+      ],
+      'poster_uk' => [
+        'description' => 'Ukrainian poster filename without the slash and .jpg extension.',
+        'type' => 'char',
+        'length' => 27,
+        'not null' => FALSE,
+      ],
+      'poster_en' => [
+        'description' => 'English poster filename without the slash and .jpg extension.',
+        'type' => 'char',
+        'length' => 27,
+        'not null' => FALSE,
+      ],
+      'imdb_id' => [
+        'description' => 'IMDb title ID used to look up the rating in {imdb_rating}.',
+        'type' => 'varchar',
+        'length' => 10,
+        'not null' => FALSE,
+      ],
+      'start_year' => [
+        'description' => 'Year the series first aired.',
+        'type' => 'int',
+        'size' => 'small',
+        'unsigned' => TRUE,
+        'not null' => FALSE,
+      ],
+      'end_year' => [
+        'description' => 'Year the series ended, if known.',
+        'type' => 'int',
+        'size' => 'small',
+        'unsigned' => TRUE,
+        'not null' => FALSE,
+      ],
+      'expires' => [
+        'description' => 'Unix timestamp after which the teaser should be refreshed on demand.',
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+      ],
+    ],
+    'primary key' => ['tmdb_id'],
+  ];
+
+  return $schema;
+}
+
+/**
+ * Create the tables for localized movie and TV teasers.
+ */
+function tmdb_update_11001(): void {
+  $schema = Drupal::database()->schema();
+
+  foreach (['tmdb_movie_teaser', 'tmdb_tv_teaser'] as $table) {
+    if (!$schema->tableExists($table)) {
+      $schema->createTable($table, tmdb_schema()[$table]);
+    }
+  }
+}

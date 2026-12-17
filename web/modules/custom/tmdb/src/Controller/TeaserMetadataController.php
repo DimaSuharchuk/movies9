@@ -6,6 +6,8 @@ use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
 use Drupal\imdb\ImdbRating;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
+use Drupal\tmdb\storage\MovieTeaserStorage;
+use Drupal\tmdb\storage\TvTeaserStorage;
 use Drupal\tmdb\TmdbApiAdapter;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -21,6 +23,8 @@ final readonly class TeaserMetadataController implements ContainerInjectionInter
   private const int MAX_ITEMS = 8;
 
   public function __construct(
+    private MovieTeaserStorage $movies,
+    private TvTeaserStorage $tv,
     private TmdbApiAdapter $adapter,
     private ImdbRating $ratings,
     private LoggerInterface $logger,
@@ -28,6 +32,8 @@ final readonly class TeaserMetadataController implements ContainerInjectionInter
 
   public static function create(ContainerInterface $container): TeaserMetadataController {
     return new self(
+      $container->get('tmdb.movie_teaser_storage'),
+      $container->get('tmdb.tv_teaser_storage'),
       $container->get('tmdb.adapter'),
       $container->get('imdb.rating'),
       $container->get('logger.factory')->get('tmdb'),
@@ -35,28 +41,33 @@ final readonly class TeaserMetadataController implements ContainerInjectionInter
   }
 
   public function load(Request $request): JsonResponse {
-    $teasers = $this->parseKeys($request->toArray());
+    $groups = $this->parseKeys($request->toArray());
     $items = $imdbIds = [];
 
-    foreach ($teasers as $key => [$bundle, $id]) {
-      try {
-        $common = $this->adapter->getCommonFieldsByTmdbId($bundle, $id, Language::en);
-      }
-      catch (\Exception $e) {
-        // A failed lookup should not discard the rest of the batch.
-        $this->logger->warning('Could not load teaser @key (@error).', [
-          '@key' => $key,
-          '@error' => $e::class,
-        ]);
+    foreach ($groups as $name => $keys) {
+      $bundle = NodeBundle::from($name);
+      $storage = $bundle === NodeBundle::movie ? $this->movies : $this->tv;
+      $teasers = $storage->loadMultiple(array_keys($keys));
 
-        continue;
-      }
+      foreach ($keys as $id => $key) {
+        $title = $teasers[$id]->title_en ?? NULL;
+        $imdb_id = $teasers[$id]->imdb_id ?? NULL;
 
-      if ($common) {
-        $items[$key] = ['title' => $common['title'] ?? '', 'rating' => 0];
+        if (!$title || !$imdb_id) {
+          $common = $this->loadEnglishFields($bundle, $id, $key);
 
-        if (is_imdb_id($common['imdb_id'] ?? '')) {
-          $imdbIds[$key] = $common['imdb_id'];
+          if (!$common && !$title && !$imdb_id) {
+            continue;
+          }
+
+          $title ??= $common['title'] ?? '';
+          $imdb_id ??= $common['imdb_id'] ?? NULL;
+        }
+
+        $items[$key] = ['title' => $title, 'rating' => 0];
+
+        if ($imdb_id && is_imdb_id($imdb_id)) {
+          $imdbIds[$key] = $imdb_id;
         }
       }
     }
@@ -70,10 +81,25 @@ final readonly class TeaserMetadataController implements ContainerInjectionInter
     return new JsonResponse((object) $items);
   }
 
+  private function loadEnglishFields(NodeBundle $bundle, int $id, string $key): array {
+    try {
+      return $this->adapter->getCommonFieldsByTmdbId($bundle, $id, Language::en) ?? [];
+    }
+    catch (\Exception $e) {
+      // A failed lookup should not discard the rest of the batch.
+      $this->logger->warning('Could not load teaser @key (@error).', [
+        '@key' => $key,
+        '@error' => $e::class,
+      ]);
+
+      return [];
+    }
+  }
+
   /**
    * Validate and deduplicate the batch before any file or API access.
    *
-   * @return array<string, array{NodeBundle, int}>
+   * @return array<string, array<int, string>>
    */
   private function parseKeys(array $keys): array {
     if (!$keys || count($keys) > self::MAX_ITEMS || !array_is_list($keys)) {
@@ -90,7 +116,7 @@ final readonly class TeaserMetadataController implements ContainerInjectionInter
         throw new BadRequestHttpException();
       }
 
-      $teasers[$key] = [NodeBundle::from($matches[1]), (int) $matches[2]];
+      $teasers[$matches[1]][(int) $matches[2]] = $key;
     }
 
     return $teasers;

@@ -45,6 +45,7 @@ class Filmography extends ExtraTmdbFieldDisplayBase {
       if ($cast_teasers = $credits['cast']) {
         $build['acting'] = $this->buildTeasersBlock($lang, $cast_teasers, 'acting', 'Acting');
       }
+
       if ($crew_teasers = $credits['crew']) {
         $build['production'] = $this->buildTeasersBlock($lang, $crew_teasers, 'production', 'Production');
       }
@@ -59,8 +60,7 @@ class Filmography extends ExtraTmdbFieldDisplayBase {
    *
    * @param Language $lang
    * @param array $teasers
-   *   Raw data from TMDb API with movies/series (teasers) in which the current
-   *   Person was involved.
+   *   Ordered TMDb IDs grouped by media type.
    * @param string $id
    *   Using this ID as CSS ID of the block on the page.
    * @param string $title
@@ -69,10 +69,6 @@ class Filmography extends ExtraTmdbFieldDisplayBase {
    * @return array
    */
   private function buildTeasersBlock(Language $lang, array $teasers, string $id, string $title): array {
-    $separated_teasers = $this->separateTeasersByBundle($teasers);
-    $movies = isset($separated_teasers['movie']) ? $this->uniqueTeasers($separated_teasers['movie']) : NULL;
-    $tvs = isset($separated_teasers['tv']) ? $this->uniqueTeasers($separated_teasers['tv']) : NULL;
-
     $build = [
       '#type' => 'container',
       '#attributes' => [
@@ -88,59 +84,26 @@ class Filmography extends ExtraTmdbFieldDisplayBase {
         ],
       ],
     ];
-    if ($movies) {
+
+    if ($movies = $teasers['movie'] ?? []) {
       $build['movies'] = [
         '#theme' => 'tmdb_items_list',
         '#title' => $this->t('Movies', [], ['context' => 'Field label']),
-        '#items' => $this->tmdb_teaser->buildTmdbTeasers($movies, NodeBundle::movie, $lang, TRUE),
+        '#items' => $this->tmdb_teaser->buildTmdbTeasers($movies, NodeBundle::movie, $lang),
         '#use_container' => FALSE,
       ];
     }
-    if ($tvs) {
+
+    if ($tvs = $teasers['tv'] ?? []) {
       $build['tvs'] = [
         '#theme' => 'tmdb_items_list',
         '#title' => $this->t('TVs', [], ['context' => 'Field label']),
-        '#items' => $this->tmdb_teaser->buildTmdbTeasers($tvs, NodeBundle::tv, $lang, TRUE),
+        '#items' => $this->tmdb_teaser->buildTmdbTeasers($tvs, NodeBundle::tv, $lang),
         '#use_container' => FALSE,
       ];
     }
 
     return $build;
-  }
-
-  /**
-   * Separate movie teasers from TV series teasers into two arrays.
-   *
-   * @param array $teasers
-   *   An array of mixed teasers.
-   *
-   * @return array
-   *   An array that contains an array of movies available with the ["movies"]
-   *   key, and TV shows with the ["tv"] key.
-   */
-  private function separateTeasersByBundle(array $teasers): array {
-    $separated = [];
-
-    foreach ($teasers as $teaser) {
-      $separated[$teaser['bundle']][] = $teaser;
-    }
-
-    return $separated;
-  }
-
-  /**
-   * Remove duplicates by Movie/TV TMDb ID.
-   *
-   * @param array $teasers
-   *
-   * @return array
-   */
-  private function uniqueTeasers(array $teasers): array {
-    $unique = [];
-    foreach ($teasers as $teaser) {
-      $unique[$teaser['id']] = $teaser;
-    }
-    return $unique;
   }
 
 }

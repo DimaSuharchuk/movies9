@@ -61,6 +61,11 @@ function tmdb_theme($existing, $type, $theme, $path): array {
         'more_button' => NULL,
       ],
     ],
+    'tmdb_teasers' => [
+      'variables' => [
+        'items' => [],
+      ],
+    ],
     'tmdb_teaser' => [
       'variables' => [
         'bundle' => NULL,

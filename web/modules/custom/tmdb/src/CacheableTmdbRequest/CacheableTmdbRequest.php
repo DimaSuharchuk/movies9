@@ -2,10 +2,11 @@
 
 namespace Drupal\tmdb\CacheableTmdbRequest;
 
-use Drupal;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\tmdb\TmdbLocalStorage;
 use Drupal\tmdb\TmdbLocalStorageFilePath;
+use Psr\Http\Client\ClientExceptionInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Tmdb\Api\Movies;
 use Tmdb\Api\Tv;
@@ -23,99 +24,99 @@ use const TMDB_API_KEY;
 
 abstract class CacheableTmdbRequest {
 
-  protected TmdbLocalStorage $local_storage;
-
   protected Client $connect;
 
   /**
-   * Response from TMDb API already cached into TMDbLocalStorage.
-   *
-   * @return array|null
-   *   Response from TMDb API or NULL if an error occurs.
-   *
-   * @see TmdbLocalStorage
+   * Import fresh API data only. A cache-only miss must not block a later fetch.
    */
-  public function response(): ?array {
-    $this->local_storage = Drupal::service('tmdb.local_storage');
+  public function response(TmdbLocalStorage $storage, LoggerInterface $logger, bool $only_cached = FALSE): ?array {
     $file_path = $this->getStorageFilePath();
-
     $data = &drupal_static(__METHOD__ . $file_path);
 
-    if (!is_null($data)) {
+    if ($data !== NULL) {
       return $data;
     }
 
-    if (!$data = $this->local_storage->load($file_path)) {
-      // Create and save connect to TMDb API.
-      $token = new ApiToken(TMDB_API_KEY);
-      $ed = new EventDispatcher();
-      $this->connect = new Client([
-        'api_token' => $token,
-        'event_dispatcher' => [
-          'adapter' => $ed,
-        ],
-        'http' => [
-          'client' => NULL,
-        ],
-        'hydration' => [],
-      ]);
+    $data = $storage->load($file_path);
 
-      /**
-       * Required event listeners and events to be registered with the PSR-14 Event Dispatcher.
-       */
-      $requestListener = new RequestListener($this->connect->getHttpClient(), $ed);
-      $ed->addListener(RequestEvent::class, $requestListener);
+    if ($data === NULL) {
+      if ($only_cached) {
+        return NULL;
+      }
 
-      $apiTokenListener = new ApiTokenRequestListener($this->connect->getToken());
-      $ed->addListener(BeforeRequestEvent::class, $apiTokenListener);
-
-      $acceptJsonListener = new AcceptJsonRequestListener();
-      $ed->addListener(BeforeRequestEvent::class, $acceptJsonListener);
-
-      $jsonContentTypeListener = new ContentTypeJsonRequestListener();
-      $ed->addListener(BeforeRequestEvent::class, $jsonContentTypeListener);
-
-      $userAgentListener = new UserAgentRequestListener();
-      $ed->addListener(BeforeRequestEvent::class, $userAgentListener);
+      $this->connect = $this->createClient();
 
       try {
-        $data = $this->request();
+        $response = $this->request();
       }
-      catch (TmdbApiException $e) {
-        // Don't wanna log "404".
-        if ($e->getCode() == TmdbApiException::STATUS_RESOURCE_NOT_FOUND) {
+      catch (TmdbApiException | ClientExceptionInterface $e) {
+        if (
+          $e instanceof TmdbApiException
+          && $e->getCode() === TmdbApiException::STATUS_RESOURCE_NOT_FOUND
+        ) {
           $data = [];
 
-          return [];
+          return $data;
         }
 
-        Drupal::logger(static::class)
-          ->info($e->getMessage() . "<br><br>\n\n" . $e->getTraceAsString());
+        $logger->warning('TMDb request @request failed (@error, code @code).', [
+          '@request' => static::class,
+          '@error' => $e::class,
+          '@code' => $e->getCode(),
+        ]);
 
         return NULL;
       }
-      // Prepare data to caching.
-      $data = $this->massageBeforeSave($data);
-      // Cache data.
-      $this->local_storage->save($file_path, $data);
+
+      if (!$response) {
+        return NULL;
+      }
+
+      $data = $this->massageBeforeSave($response);
+
+      if ($data) {
+        $storage->save($file_path, $data);
+      }
     }
-    // Prepare data to return.
+
     $this->massageAfterLoad($data);
 
     return $data;
   }
 
-  /**
-   * Only check is the "static" a request cached.
-   *
-   * @return bool
-   *   Local file exists.
-   */
-  public function hasCache(): bool {
-    $this->local_storage = Drupal::service('tmdb.local_storage');
-    $file_path = $this->getStorageFilePath();
+  protected function createClient(): Client {
+    $token = new ApiToken(TMDB_API_KEY);
+    $ed = new EventDispatcher();
+    $client = new Client([
+      'api_token' => $token,
+      'event_dispatcher' => [
+        'adapter' => $ed,
+      ],
+      'http' => [
+        'client' => NULL,
+      ],
+      'hydration' => [],
+    ]);
 
-    return $this->local_storage->checkFile($file_path);
+    /**
+     * Required event listeners and events to be registered with the PSR-14 Event Dispatcher.
+     */
+    $requestListener = new RequestListener($client->getHttpClient(), $ed);
+    $ed->addListener(RequestEvent::class, $requestListener);
+
+    $apiTokenListener = new ApiTokenRequestListener($client->getToken());
+    $ed->addListener(BeforeRequestEvent::class, $apiTokenListener);
+
+    $acceptJsonListener = new AcceptJsonRequestListener();
+    $ed->addListener(BeforeRequestEvent::class, $acceptJsonListener);
+
+    $jsonContentTypeListener = new ContentTypeJsonRequestListener();
+    $ed->addListener(BeforeRequestEvent::class, $jsonContentTypeListener);
+
+    $userAgentListener = new UserAgentRequestListener();
+    $ed->addListener(BeforeRequestEvent::class, $userAgentListener);
+
+    return $client;
   }
 
   /**
@@ -188,56 +189,26 @@ abstract class CacheableTmdbRequest {
     return NodeBundle::movie === $bundle ? $this->connect->getMoviesApi() : $this->connect->getTvApi();
   }
 
-  /**
-   * Helper method used in a few places.
-   * Purge fields of recommendations or similar arrays.
-   *
-   * @param array[] $data
-   *
-   * @return array[]
-   */
   protected function purgeRecommendationsFields(array $data): array {
-    $data['results'] = $this->purgeNodeTeasers($data['results']);
-
-    return $data;
+    return [
+      'results' => $this->rankedIds($data['results'] ?? []),
+      'total_pages' => $data['total_pages'] ?? 1,
+    ];
   }
 
   /**
-   * Helper method used in a few places.
-   * Purge fields of node teaser and rename "name" and "original_name" fields
-   * of TV show to "title" and "original_title" like in "movie" bundle.
-   *
-   * @param array $raw_teasers
-   *   Teasers from TMDb API.
-   *
-   * @return array
+   * Preserve the TMDb rating order without storing ratings on every list.
    */
-  protected function purgeNodeTeasers(array $raw_teasers): array {
-    $allowed_fields = [
-      'id',
-      'poster_path',
-      'title',
-      'original_title',
-      'vote_average',
-    ];
+  protected function rankedIds(array $items): array {
+    $ratings = [];
 
-    $purged = [];
-
-    foreach ($raw_teasers as $i => $teaser) {
-      foreach ($allowed_fields as $field) {
-        if ($field === 'title' && !isset($teaser['title'])) {
-          $purged[$i]['title'] = $teaser['name'];
-        }
-        elseif ($field === 'original_title' && !isset($teaser['original_title'])) {
-          $purged[$i]['original_title'] = $teaser['original_name'];
-        }
-        else {
-          $purged[$i][$field] = $teaser[$field] ?? NULL;
-        }
-      }
+    foreach ($items as $item) {
+      $ratings[$item['id']] = $item['vote_average'] ?? 0;
     }
 
-    return $purged;
+    arsort($ratings, SORT_NUMERIC);
+
+    return array_keys($ratings);
   }
 
 }

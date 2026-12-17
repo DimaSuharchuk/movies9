@@ -1,0 +1,6 @@
+{% for item in items %}
+  {% set rating = item.imdb_rating %}
+  {{ include('@tmdb/tmdb-teaser.html.twig', item|merge({
+    imdb_rating: rating is iterable ? rating : include('@tmdb/field-with-label.html.twig', {label: 'imdb', content: rating}, false)
+  }), false) }}
+{% endfor %}

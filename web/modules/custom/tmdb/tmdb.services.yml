@@ -1,13 +1,46 @@
 services:
   tmdb.adapter:
     class: Drupal\tmdb\TmdbApiAdapter
+    arguments:
+      - '@tmdb.teaser_importer'
+      - '@tmdb.local_storage'
+      - '@logger.channel.tmdb'
+  logger.channel.tmdb:
+    parent: logger.channel_base
+    arguments: ['tmdb']
+  tmdb.teaser_importer:
+    class: Drupal\tmdb\TeaserImporter
+    arguments:
+      - '@tmdb.movie_teaser_storage'
+      - '@tmdb.tv_teaser_storage'
+  tmdb.movie_teaser_storage:
+    class: Drupal\tmdb\storage\MovieTeaserStorage
+    arguments:
+      - '@database'
+      - '@datetime.time'
+      - '@cache_tags.invalidator'
+  tmdb.tv_teaser_storage:
+    class: Drupal\tmdb\storage\TvTeaserStorage
+    arguments:
+      - '@database'
+      - '@datetime.time'
+      - '@cache_tags.invalidator'
   tmdb.local_storage:
     class: Drupal\tmdb\TmdbLocalStorage
     arguments: ['@settings']
+  tmdb.teaser_refresh:
+    class: Drupal\tmdb\TeaserRefresh
+    arguments:
+      - '@queue'
+      - '@keyvalue.expirable'
   tmdb.tmdb_teaser:
     class: Drupal\tmdb\TmdbTeaser
     arguments:
-      - '@tmdb.adapter'
+      - '@tmdb.movie_teaser_storage'
+      - '@tmdb.tv_teaser_storage'
+      - '@imdb.rating'
+      - '@datetime.time'
+      - '@tmdb.teaser_refresh'
       - '@tmdb.tmdb_field_lazy_builder'
   tmdb.season_builder:
     class: Drupal\tmdb\SeasonBuilder

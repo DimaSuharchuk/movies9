@@ -5,6 +5,7 @@ namespace Drupal\tmdb;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\node\NodeInterface;
+use Drupal\tmdb\CacheableTmdbRequest\CacheableTmdbRequest;
 use Drupal\tmdb\CacheableTmdbRequest\EpisodeImdbId;
 use Drupal\tmdb\CacheableTmdbRequest\FindByImdbId;
 use Drupal\tmdb\CacheableTmdbRequest\FullRequest;
@@ -16,28 +17,21 @@ use Drupal\tmdb\CacheableTmdbRequest\Search;
 use Drupal\tmdb\CacheableTmdbRequest\Seasons;
 use Drupal\tmdb\CacheableTmdbRequest\Similar;
 use Drupal\tmdb\enum\TmdbSearchType;
+use Psr\Log\LoggerInterface;
 
 class TmdbApiAdapter {
 
-  /**
-   * Get movie collection and teasers info from TMDb API.
-   *
-   * @param int $movie_tmdb_id
-   *   Field TMDb ID of node movie.
-   * @param Language $lang
-   *
-   * @return array|null
-   */
-  public function getMovieCollection(int $movie_tmdb_id, Language $lang): ?array {
-    // Fetch movie common fields first.
-    if (
-      ($common = $this->getCommonFieldsByTmdbId(NodeBundle::movie, $movie_tmdb_id, $lang))
-      && isset($common['collection_id'])
-    ) {
-      return new MovieCollection($common['collection_id'], $lang)->response();
-    }
+  public function __construct(
+    private readonly TeaserImporter $importer,
+    private readonly TmdbLocalStorage $storage,
+    private readonly LoggerInterface $logger,
+  ) {
+  }
 
-    return NULL;
+  public function getCollectionById(int $collection_id, Language $lang): ?array {
+    $collection = new MovieCollection($this->importer, $collection_id, $lang);
+
+    return $this->execute($collection);
   }
 
   /**
@@ -91,14 +85,13 @@ class TmdbApiAdapter {
    * @return array|null
    */
   public function getRecommendations(NodeBundle $bundle, int $tmdb_id, Language $lang, int $page): ?array {
-    if (
-      $page === 1
-      && $full_info = $this->getFullInfoByTmdbId($bundle, $tmdb_id, $lang, TRUE)
-    ) {
+    if ($page === 1) {
+      $full_info = $this->getFullInfoByTmdbId($bundle, $tmdb_id, $lang);
+
       return $full_info['recommendations'] ?? [];
     }
 
-    return new Recommendations($bundle, $tmdb_id, $lang, $page)->response();
+    return $this->execute(new Recommendations($this->importer, $bundle, $tmdb_id, $lang, $page));
   }
 
   /**
@@ -115,14 +108,13 @@ class TmdbApiAdapter {
    * @return array|null
    */
   public function getSimilar(NodeBundle $bundle, int $tmdb_id, Language $lang, int $page): ?array {
-    if (
-      $page === 1
-      && $full_info = $this->getFullInfoByTmdbId($bundle, $tmdb_id, $lang, TRUE)
-    ) {
+    if ($page === 1) {
+      $full_info = $this->getFullInfoByTmdbId($bundle, $tmdb_id, $lang);
+
       return $full_info['similar'] ?? [];
     }
 
-    return new Similar($bundle, $tmdb_id, $lang, $page)->response();
+    return $this->execute(new Similar($this->importer, $bundle, $tmdb_id, $lang, $page));
   }
 
   /**
@@ -134,7 +126,7 @@ class TmdbApiAdapter {
    *   [NodeBundle, int].
    */
   public function getTmdbIdByImdbId(string $imdb_id): ?array {
-    return new FindByImdbId($imdb_id)->response();
+    return $this->execute(new FindByImdbId($imdb_id));
   }
 
   /**
@@ -165,14 +157,7 @@ class TmdbApiAdapter {
    * @return array|null
    */
   public function getCommonFieldsByTmdbId(NodeBundle $bundle, int $tmdb_id, Language $lang, bool $only_cached = FALSE): ?array {
-    $name = "{$bundle->name}_{$tmdb_id}_{$lang->name}_$only_cached";
-    $data = &drupal_static(__METHOD__ . $name);
-
-    if (is_null($data)) {
-      $data = $this->getFullInfoByTmdbId($bundle, $tmdb_id, $lang, $only_cached)['common'] ?? [];
-    }
-
-    return $data;
+    return $this->getFullInfoByTmdbId($bundle, $tmdb_id, $lang, $only_cached)['common'] ?? [];
   }
 
   /**
@@ -208,19 +193,19 @@ class TmdbApiAdapter {
    * @return array
    */
   public function getFullInfoByTmdbId(NodeBundle $bundle, int $tmdb_id, Language $lang, bool $only_cached = FALSE): array {
-    $name = "{$bundle->name}_{$tmdb_id}_{$lang->name}_$only_cached";
+    $name = "{$bundle->name}_{$tmdb_id}_{$lang->name}";
     $data = &drupal_static(__METHOD__ . $name);
 
     if (is_null($data)) {
-      $data = [];
-      $query = new FullRequest($bundle, $tmdb_id, $lang);
+      $query = new FullRequest($this->importer, $bundle, $tmdb_id, $lang);
+      $data = $this->execute($query, $only_cached);
 
-      if (!$only_cached || $query->hasCache()) {
-        $data = $query->response();
+      if (!$only_cached) {
+        $data ??= [];
       }
     }
 
-    return $data;
+    return $data ?? [];
   }
 
   /**
@@ -238,11 +223,7 @@ class TmdbApiAdapter {
   public function getSeason(int $tv_tmdb_id, int $season_number, Language $lang, bool $only_cached = FALSE): ?array {
     $query = new Seasons($tv_tmdb_id, $season_number, $lang);
 
-    if (!$only_cached || $query->hasCache()) {
-      return $query->response();
-    }
-
-    return NULL;
+    return $this->execute($query, $only_cached);
   }
 
   /**
@@ -260,11 +241,7 @@ class TmdbApiAdapter {
   public function getEpisodeImdbId(int $tv_tmdb_id, int $season_number, int $episode_number, bool $only_cached = FALSE): ?string {
     $query = new EpisodeImdbId($tv_tmdb_id, $season_number, $episode_number);
 
-    if (!$only_cached || $query->hasCache()) {
-      return $query->response()['imdb_id'];
-    }
-
-    return NULL;
+    return $this->execute($query, $only_cached)['imdb_id'] ?? NULL;
   }
 
   /**
@@ -276,7 +253,7 @@ class TmdbApiAdapter {
    * @return array
    */
   public function getMovieGenres(Language $lang): array {
-    return new Genres(NodeBundle::movie, $lang)->response();
+    return $this->execute(new Genres(NodeBundle::movie, $lang)) ?? [];
   }
 
   /**
@@ -288,7 +265,7 @@ class TmdbApiAdapter {
    * @return array
    */
   public function getTvGenres(Language $lang): array {
-    return new Genres(NodeBundle::tv, $lang)->response();
+    return $this->execute(new Genres(NodeBundle::tv, $lang)) ?? [];
   }
 
   /**
@@ -301,7 +278,7 @@ class TmdbApiAdapter {
    * @return array|null
    */
   public function getPerson(int $tmdb_id, Language $lang): ?array {
-    return new Person($tmdb_id, $lang)->response();
+    return $this->execute(new Person($this->importer, $tmdb_id, $lang));
   }
 
   /**
@@ -316,7 +293,11 @@ class TmdbApiAdapter {
    * @return array|null
    */
   public function search(string $search_string, TmdbSearchType $search_type, Language $lang, int $page = 1): ?array {
-    return new Search($search_type, $lang, $search_string, $page)->response();
+    return $this->execute(new Search($this->importer, $search_type, $lang, $search_string, $page));
+  }
+
+  private function execute(CacheableTmdbRequest $request, bool $only_cached = FALSE): ?array {
+    return $request->response($this->storage, $this->logger, $only_cached);
   }
 
 }

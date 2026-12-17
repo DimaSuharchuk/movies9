@@ -4,6 +4,7 @@ namespace Drupal\mvs\Form;
 
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Language\LanguageManager;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\mvs\enum\Language;
@@ -140,7 +141,7 @@ class Search extends FormBase {
       return $response;
     }
 
-    $lang_id = $this->languageManager->getCurrentLanguage()->getId();
+    $lang_id = $this->languageManager->getCurrentLanguage(LanguageInterface::TYPE_CONTENT)->getId();
     $lang = Language::from($lang_id);
 
     // Perform a search.

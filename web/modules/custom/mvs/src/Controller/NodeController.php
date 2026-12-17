@@ -8,6 +8,7 @@ use Drupal\Core\Ajax\HtmlCommand;
 use Drupal\Core\Ajax\RemoveCommand;
 use Drupal\Core\Ajax\ReplaceCommand;
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
+use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Url;
 use Drupal\mvs\EntityFinder;
@@ -130,7 +131,7 @@ class NodeController implements ContainerInjectionInterface {
     }
 
     // A late automatic response must never replace a manually selected tab.
-    $lang = Language::from($this->language_manager->getCurrentLanguage()->getId());
+    $lang = Language::from($this->language_manager->getCurrentLanguage(LanguageInterface::TYPE_CONTENT)->getId());
     $initial = $tab === 'seasons' && $request->query->getBoolean('initial');
     $selector = $initial ? '#js-replaceable-block:has([data-initial-season])' : '#js-replaceable-block';
 
@@ -165,7 +166,7 @@ class NodeController implements ContainerInjectionInterface {
       return $response->setStatusCode(404);
     }
 
-    $lang = Language::from($this->language_manager->getCurrentLanguage()->getId());
+    $lang = Language::from($this->language_manager->getCurrentLanguage(LanguageInterface::TYPE_CONTENT)->getId());
     $response->addCommand(new HtmlCommand(
       '#js-replaceable-block',
       $this->season_builder->buildSeason($node, $season, $lang),
@@ -222,7 +223,7 @@ class NodeController implements ContainerInjectionInterface {
     $bundle = NodeBundle::from($node->bundle());
     $tmdb_id = $node->{'field_tmdb_id'}->value;
     $lang = Language::from(
-      $this->language_manager->getCurrentLanguage()->getId()
+      $this->language_manager->getCurrentLanguage(LanguageInterface::TYPE_CONTENT)->getId()
     );
 
     // Get recommendations or similar teasers from TMDb API or TMDbLocalStorage.

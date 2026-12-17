@@ -3,6 +3,7 @@
 namespace Drupal\tmdb\Controller;
 
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
+use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
@@ -35,7 +36,7 @@ final readonly class SeriesRuntimeController implements ContainerInjectionInterf
       throw new NotFoundHttpException();
     }
 
-    $lang = Language::from($this->languages->getCurrentLanguage()->getId());
+    $lang = Language::from($this->languages->getCurrentLanguage(LanguageInterface::TYPE_CONTENT)->getId());
     $minutes = $this->runtime->calculate((int) $node->{'field_tmdb_id'}->value, $lang);
 
     if ($minutes === NULL) {

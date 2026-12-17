@@ -4,6 +4,7 @@ namespace Drupal\mvs\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Form\FormBuilderInterface;
+use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Render\RendererInterface;
 use Drupal\mvs\Catalog;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -34,7 +35,7 @@ final class CatalogController extends ControllerBase {
       return [];
     }
 
-    $langcode = $this->languageManager()->getCurrentLanguage()->getId();
+    $langcode = $this->languageManager()->getCurrentLanguage(LanguageInterface::TYPE_CONTENT)->getId();
     $genres = $this->catalog->genres($section, $langcode);
     // Keep bookmarked links from the previous exposed genre filter working.
     $requested = $request->query->has('genres')

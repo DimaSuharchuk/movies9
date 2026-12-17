@@ -8,7 +8,7 @@ use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 
 /**
- * Selects one random batch of published teasers in the interface language.
+ * Selects one random batch of published teasers in the content language.
  */
 final readonly class Catalog {
 

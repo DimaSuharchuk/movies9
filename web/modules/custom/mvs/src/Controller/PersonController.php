@@ -5,6 +5,7 @@ namespace Drupal\mvs\Controller;
 use Drupal\Core\Ajax\AjaxResponse;
 use Drupal\Core\Ajax\ReplaceCommand;
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
+use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Url;
 use Drupal\mvs\EntityHelper;
@@ -66,7 +67,7 @@ class PersonController implements ContainerInjectionInterface {
       return $response->setStatusCode(404);
     }
 
-    $lang = Language::from($this->languages->getCurrentLanguage()->getId());
+    $lang = Language::from($this->languages->getCurrentLanguage(LanguageInterface::TYPE_CONTENT)->getId());
     $response->addCommand(new ReplaceCommand(
       '#js-replaceable-block',
       $this->builder->tab($person, $tab, $lang),

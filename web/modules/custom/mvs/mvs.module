@@ -6,6 +6,7 @@
  */
 
 use Drupal\Core\Entity\EntityMalformedException;
+use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Url;
 use Drupal\mvs\Constant;
 use Drupal\mvs\enum\Language;
@@ -47,7 +48,7 @@ function mvs_query_random_sort_alter(Drupal\Core\Database\Query\AlterableInterfa
 function mvs_page_attachments(array &$attachments): void {
   $route = Drupal::routeMatch()->getRouteName();
   $language_manager = Drupal::languageManager();
-  $current = $language_manager->getCurrentLanguage()->getId();
+  $current = $language_manager->getCurrentLanguage(LanguageInterface::TYPE_CONTENT)->getId();
 
   switch ($route) {
     case 'entity.node.canonical':

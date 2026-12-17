@@ -4,6 +4,7 @@ namespace Drupal\tmdb\Plugin\ExtraField\Display;
 
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\mvs\enum\Language;
+use Drupal\node\NodeInterface;
 use Drupal\tmdb\Plugin\ExtraTmdbFieldDisplayBase;
 
 /**
@@ -25,10 +26,11 @@ class OriginalTitle extends ExtraTmdbFieldDisplayBase {
       return [];
     }
 
-    // Get title from Eng node.
-    $entity = $entity->getTranslation(Language::en->name);
+    if ($entity instanceof NodeInterface) {
+      $title = $this->adapter->getNodeTeaser($entity)?->title_en;
+    }
 
-    return ['#markup' => $entity->label()];
+    return ['#plain_text' => $title ?? $entity->getTranslation(Language::en->value)->label()];
   }
 
 }

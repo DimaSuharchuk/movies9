@@ -54,36 +54,13 @@ function mvs_page_attachments(array &$attachments): void {
       /** @var \Drupal\node\Entity\Node $node */
       $node = Drupal::routeMatch()->getParameter('node');
       $adapter = Drupal::service('tmdb.adapter');
-      $date_helper = Drupal::service('date_helper');
-      $title = '';
-      $current_lang_node_title = $node->getTitle();
-      $dates = $years = [];
+      $teaser = $adapter->getNodeTeaser($node);
+      $current_lang_node_title = $teaser?->title(Language::from($current)) ?? $node->getTitle();
+      $year = $teaser->release_year ?? NULL;
 
-      switch (NodeBundle::from($node->bundle())) {
-        case NodeBundle::movie:
-          if ($date = $adapter->getCommonFieldValue($node, 'release_date')) {
-            $dates[] = $date;
-          }
-          break;
-
-        case NodeBundle::tv:
-          if ($start_date = $adapter->getCommonFieldValue($node, 'first_air_date')) {
-            $dates[] = $start_date;
-
-            $end_date = '';
-            if ($adapter->getCommonFieldValue($node, 'in_production') === FALSE) {
-              $end_date = $adapter->getCommonFieldValue($node, 'last_air_date');
-            }
-            $dates[] = $end_date;
-          }
-          break;
+      if (!empty($teaser->start_year)) {
+        $year = $teaser->start_year . '–' . $teaser->end_year;
       }
-
-      foreach ($dates as $date) {
-        $years[] = $date ? $date_helper->dateStringToYear($date) : '';
-      }
-
-      $year = implode('–', $years);
 
       switch (Language::from($current)) {
         case Language::en:
@@ -91,14 +68,18 @@ function mvs_page_attachments(array &$attachments): void {
           break;
 
         case Language::uk:
-          $en_title = $node->getTranslation(Language::en->name)->getTitle();
+          $en_title = $teaser->title_en ?? $node->getTranslation(Language::en->name)->getTitle();
           $title = $year ? sprintf('%s (%s, %s)', $current_lang_node_title, $year, $en_title) : sprintf('%s (%s)', $current_lang_node_title, $en_title);
           break;
       }
 
       mvs_attach_meta_tag($attachments, 'title', $title);
       mvs_attach_meta_tag($attachments, 'type', NodeBundle::from($node->bundle()) == NodeBundle::movie ? 'video.movie' : 'video.tv_show');
-      mvs_attach_meta_tag($attachments, 'image', Constant::TMDB_IMAGE_BASE_URL . TmdbImageFormat::w780->name . $node->{'field_poster'}->value);
+      $poster = $teaser?->posterPath(Language::from($current)) ?? $node->field_poster->value;
+
+      if ($poster) {
+        mvs_attach_meta_tag($attachments, 'image', Constant::TMDB_IMAGE_BASE_URL . TmdbImageFormat::w780->name . $poster);
+      }
 
       try {
         $node_url = $node->toUrl('canonical', ['absolute' => TRUE])->toString();

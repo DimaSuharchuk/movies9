@@ -253,9 +253,9 @@ class NodeController implements ContainerInjectionInterface {
    * @return AjaxResponse
    */
   public function nodeOriginalTitle(string $bundle, int $tmdb_id): AjaxResponse {
-    $common = $this->adapter->getCommonFieldsByTmdbId(NodeBundle::tryFrom($bundle), $tmdb_id, Language::en);
+    $teaser = $this->adapter->ensureTeaser(NodeBundle::from($bundle), $tmdb_id, Language::en);
 
-    return new AjaxResponse($common['title'] ?? NULL);
+    return new AjaxResponse($teaser?->title_en);
   }
 
   /**

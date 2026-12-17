@@ -5,9 +5,6 @@ namespace Drupal\tmdb\Plugin\ExtraField\Display;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\Url;
-use Drupal\mvs\DateHelper;
-use Drupal\mvs\enum\Language;
-use Drupal\mvs\enum\NodeBundle;
 use Drupal\tmdb\Plugin\ExtraTmdbFieldDisplayBase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -23,8 +20,6 @@ class NonameClub extends ExtraTmdbFieldDisplayBase {
 
   private ?AccountProxyInterface $current_user;
 
-  private ?DateHelper $date_helper;
-
   /**
    * {@inheritDoc}
    */
@@ -32,7 +27,6 @@ class NonameClub extends ExtraTmdbFieldDisplayBase {
     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
 
     $instance->current_user = $container->get('current_user');
-    $instance->date_helper = $container->get('date_helper');
 
     return $instance;
   }
@@ -44,25 +38,7 @@ class NonameClub extends ExtraTmdbFieldDisplayBase {
     $build = [];
 
     if ($this->current_user->hasPermission('view nnm')) {
-      /** @var \Drupal\node\NodeInterface $node */
-      $node = $entity->getTranslation(Language::en->name);
-
-      $search_string = preg_replace('/[^a-zа-я\d\s-]/iu', '', $node->getTitle());
-
-      switch (NodeBundle::from($node->bundle())) {
-        case NodeBundle::movie:
-          if ($release_date = $this->getCommonFieldValue('release_date')) {
-            $search_string .= ' ' . $this->date_helper->dateStringToYear($release_date);
-          }
-          break;
-
-        case NodeBundle::tv:
-          if ($start_date = $this->getCommonFieldValue('first_air_date')) {
-            $search_string .= ' ' . $this->date_helper->dateStringToYear($start_date);
-          }
-          break;
-
-      }
+      $search_string = $this->adapter->nodeSearchTitle($entity);
 
       $build = [
         '#type' => 'link',

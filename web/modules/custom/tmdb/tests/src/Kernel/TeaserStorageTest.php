@@ -145,12 +145,12 @@ final class TeaserStorageTest extends KernelTestBase {
 
     $adapter = $this->createMock(TmdbApiAdapter::class);
     $adapter->expects($this->once())
-      ->method('getCommonFieldsByTmdbId')
+      ->method('fetchTeaser')
       ->with(NodeBundle::movie, 2, Language::en)
-      ->willReturn(['title' => 'Missing']);
+      ->willReturn(new MovieTeaserUpdate(2, title_en: 'Missing', imdb_id: ''));
 
     $ratings = $this->createMock(ImdbRating::class);
-    $ratings->expects($this->once())
+    $ratings->expects($this->exactly(2))
       ->method('getRatingMultiple')
       ->willReturn(['tt1234567' => 7.2, 'tt12345678' => 8.3]);
 
@@ -159,6 +159,8 @@ final class TeaserStorageTest extends KernelTestBase {
     $response = $controller->load($request);
     $items = json_decode($response->getContent(), TRUE);
 
+    $this->assertSame($response->getContent(), $controller->load($request)->getContent());
+    $this->assertSame('', $movies->load(2)->imdb_id);
     $this->assertCount(3, $items);
     $this->assertSame(['title' => 'Movie', 'rating' => 7.2], $items['movie:1']);
     $this->assertSame(['title' => 'Series', 'rating' => 8.3], $items['tv:1']);

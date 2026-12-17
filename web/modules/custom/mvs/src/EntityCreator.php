@@ -8,7 +8,6 @@ use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityStorageException;
 use Drupal\Core\Entity\EntityTypeManager;
 use Drupal\imdb\exception\EmptyValueException;
-use Drupal\imdb\exception\ImdbIdException;
 use Drupal\imdb\exception\TmdbIdException;
 use Drupal\mvs\enum\EntityBundle;
 use Drupal\mvs\enum\EntityType;
@@ -18,24 +17,22 @@ use Drupal\mvs\enum\TermBundle;
 use Drupal\node\Entity\Node;
 use Drupal\person\Entity\PersonEntity;
 use Drupal\taxonomy\Entity\Term;
+use Drupal\tmdb\dto\MovieTeaser;
+use Drupal\tmdb\dto\TvTeaser;
 use function is_imdb_id;
 
-class EntityCreator {
-
-  private EntityTypeManager $entity_type_manager;
-
-  private EntityFinder $finder;
+readonly class EntityCreator {
 
   /**
    * EntityCreator constructor.
    *
-   * @param EntityTypeManager $manager
-   * @param EntityFinder $finder
+   * @param \Drupal\Core\Entity\EntityTypeManager $entity_type_manager
+   * @param \Drupal\mvs\EntityFinder $finder
    */
-  public function __construct(EntityTypeManager $manager, EntityFinder $finder) {
-    $this->entity_type_manager = $manager;
-    $this->finder = $finder;
-  }
+  public function __construct(
+    private EntityTypeManager $entity_type_manager,
+    private EntityFinder $finder,
+  ) {}
 
   /**
    * Save Taxonomy Term "Genre" in DB.
@@ -54,44 +51,49 @@ class EntityCreator {
   }
 
   /**
-   * Save Node "Movie" or "TV" in DB.
-   *
-   * @param NodeBundle $bundle
-   *   Node type "movie" or "tv".
-   * @param string $title
-   *   Node's title.
-   * @param int $tmdb_id
-   *   Node field.
-   * @param string $imdb_id
-   *   Node field.
-   * @param string|null $poster
-   *   Poster in TMDb API format. See TmdbImageItem.
-   * @param array $genres_tmdb_ids
-   *   Array of TMDb IDs of TMDb genres.
-   * @param bool $approved
-   *   Node field.
-   * @param Language $lang
-   *
-   * @return Node|null
-   *
-   * @see TmdbImageItem
+   * Save both translations in one revision, keeping English as the source.
    */
-  public function createNodeMovieOrTv(NodeBundle $bundle, string $title, int $tmdb_id, string $imdb_id, ?string $poster, array $genres_tmdb_ids, bool $approved, Language $lang): ?Node {
-    if (!$genres_tmdb_ids) {
-      throw new EmptyValueException('Genres array cannot be empty.');
+  public function createNodeMovieOrTv(
+    NodeBundle $bundle,
+    MovieTeaser|TvTeaser $teaser,
+    array $genre_ids,
+    bool $approved,
+  ): ?Node {
+    if ($teaser->tmdb_id < 1 || !is_imdb_id($teaser->imdb_id ?? '')) {
+      return NULL;
     }
 
-    $genres_ids = $this->finder->findTermsGenres()
-      ->byTmdbIds($genres_tmdb_ids)
+    $genres = $this->finder->findTermsGenres()
+      ->byTmdbIds($genre_ids)
       ->execute();
-    // Build an array with all needed fields.
-    $fields_data = [
-      'field_approved' => $approved,
-      'field_genres' => $genres_ids,
-      'field_poster' => $poster,
-    ];
 
-    return $this->createNode($bundle, $lang, $title, $tmdb_id, $imdb_id, $fields_data);
+    $storage = $this->entity_type_manager->getStorage('node');
+    /** @var \Drupal\node\Entity\Node $node */
+    $node = $storage->create([
+      'type' => $bundle->value,
+      'langcode' => Language::en->value,
+      'uid' => 1,
+      'title' => $teaser->title_en,
+      'field_tmdb_id' => $teaser->tmdb_id,
+      'field_imdb_id' => $teaser->imdb_id,
+      'field_approved' => $approved,
+      'field_genres' => array_values($genres),
+      'field_poster' => $teaser->posterPath(Language::en),
+    ]);
+    $node->addTranslation(Language::uk->value, [
+      'uid' => 1,
+      'title' => $teaser->title_uk,
+      'field_poster' => $teaser->posterPath(Language::uk),
+    ]);
+
+    try {
+      $node->save();
+    }
+    catch (EntityStorageException) {
+      return NULL;
+    }
+
+    return $node;
   }
 
   /**
@@ -163,38 +165,6 @@ class EntityCreator {
   }
 
   /**
-   * Save Node in DB.
-   *
-   * @param NodeBundle $bundle
-   * @param Language $lang
-   * @param string $title
-   * @param int $tmdb_id
-   * @param string $imdb_id
-   * @param array $fields_data
-   *   Other fields data.
-   *
-   * @return Node|null
-   */
-  private function createNode(NodeBundle $bundle, Language $lang, string $title, int $tmdb_id, string $imdb_id, array $fields_data = []): ?Node {
-    if (!$title) {
-      throw new EmptyValueException('Title cannot be empty.');
-    }
-    if (!is_imdb_id($imdb_id)) {
-      throw new ImdbIdException('Invalid IMDb ID.');
-    }
-
-    $bundle = EntityBundle::from($bundle->name);
-    $fields_data += [
-      'title' => $title,
-      'field_imdb_id' => $imdb_id,
-    ];
-    /** @var Node $node */
-    $node = $this->createEntityBasedOnTmdbField(EntityType::node, $bundle, $lang, $tmdb_id, $fields_data);
-
-    return $node;
-  }
-
-  /**
    * Find node by IMDb ID and set Approved status to TRUE.
    *
    * @param string $imdb_id
@@ -207,13 +177,13 @@ class EntityCreator {
       ->byImdbId($imdb_id)
       ->loadEntities()
       ->execute()) {
-
       // Node exists and status already TRUE.
       if ($node->{'field_approved'}->value) {
         return TRUE;
       }
 
       $node->{'field_approved'} = TRUE;
+
       try {
         return $node->save();
       }
@@ -291,6 +261,7 @@ class EntityCreator {
     }
 
     $bundle_key = NULL;
+
     if ($bundle) {
       try {
         $bundle_key = $this->entity_type_manager->getDefinition($type_value, FALSE)
@@ -301,6 +272,7 @@ class EntityCreator {
     }
 
     $entities = NULL;
+
     if ($unique_field_name && $unique_field_value) {
       $search_properties = [
         $unique_field_name => $unique_field_value,
@@ -339,9 +311,11 @@ class EntityCreator {
         'uid' => 1,
         'langcode' => $lang_value,
       ];
+
       if ($bundle) {
         $create_properties[$bundle_key] = $bundle_value;
       }
+
       $create_properties += $properties_data;
 
       $entity = $storage->create($create_properties);

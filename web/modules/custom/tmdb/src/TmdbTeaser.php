@@ -140,15 +140,13 @@ class TmdbTeaser implements TrustedCallbackInterface {
 
     $this->ratings->preload(array_filter(array_column($rows, 'imdb_id')));
 
-    $title_field = 'title_' . $lang->value;
-    $poster_field = 'poster_' . $lang->value;
     $now = $this->time->getRequestTime();
     $items = [];
     $max_age = Cache::PERMANENT;
 
     foreach ($build['#ids'] as $id) {
       $row = $rows[$id] ?? NULL;
-      $title = $row->$title_field ?? NULL;
+      $title = $row?->title($lang);
       $ttl = $row ? $row->expires - $now : 0;
 
       if (!$title || $ttl <= 0) {
@@ -163,10 +161,12 @@ class TmdbTeaser implements TrustedCallbackInterface {
         continue;
       }
 
-      $hash = $row->$poster_field;
-      $rating = $row->imdb_id
-        ? $this->ratings->getRating($row->imdb_id)
-        : $this->tmdb_lazy->ratingPlaceholder($bundle->value, $id);
+      $rating = match ($row->imdb_id) {
+        NULL => $this->tmdb_lazy->ratingPlaceholder($bundle->value, $id),
+        '' => '–',
+        default => $this->ratings->getRating($row->imdb_id),
+      };
+
       $original_title = NULL;
 
       if ($lang !== Language::en) {
@@ -177,7 +177,7 @@ class TmdbTeaser implements TrustedCallbackInterface {
       $items[] = [
         'bundle' => $bundle->value,
         'tmdb_id' => $id,
-        'poster' => $hash ? "/$hash.jpg" : NULL,
+        'poster' => $row->posterPath($lang),
         'title' => $title,
         'imdb_rating' => $rating,
         'original_title' => $original_title,

@@ -4,9 +4,11 @@ namespace Drupal\tmdb\CacheableTmdbRequest;
 
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
+use Drupal\tmdb\dto\MovieTeaserUpdate;
+use Drupal\tmdb\dto\TvTeaserUpdate;
 use Drupal\tmdb\TeaserImporter;
 use Drupal\tmdb\TmdbLocalStorageFilePath;
-use Tmdb\Exception\TmdbApiException;
+use Tmdb\Exception\UnexpectedResponseException;
 
 class FullRequest extends CacheableTmdbRequest {
 
@@ -25,46 +27,39 @@ class FullRequest extends CacheableTmdbRequest {
   }
 
   /**
-   * Refresh just the teaser without reading or replacing the full page file.
+   * Fetch a summary without creating a page file or importing related lists.
    */
-  public function refreshTeaser(): void {
+  public function fetchTeaser(): MovieTeaserUpdate|TvTeaserUpdate {
     $this->connect = $this->createClient();
-    $api = $this->nodeApi($this->bundle);
-    $options = ['language' => $this->lang->value];
+    $data = $this->details(['language' => $this->lang->value]);
 
-    if ($this->bundle === NodeBundle::movie) {
-      $data = $api->getMovie($this->tmdb_id, $options);
-    }
-    else {
-      $options['append_to_response'] = 'external_ids';
-      $data = $api->getTvshow($this->tmdb_id, $options);
+    if (($data['id'] ?? NULL) !== $this->tmdb_id) {
+      throw new UnexpectedResponseException('Missing or mismatched TMDb ID.');
     }
 
-    $this->importer->import($this->lang, $this->bundle, [$data]);
+    return $this->importer->update($this->lang, $this->bundle, $data);
   }
 
-  /**
-   * @inheritDoc
-   */
   protected function request(): array {
-    switch ($this->bundle) {
-      case NodeBundle::movie:
-        return $this->nodeApi($this->bundle)->getMovie($this->tmdb_id, [
-          'language' => $this->lang->name,
-          'append_to_response' => 'recommendations,similar,videos,credits',
-        ]);
+    return $this->details([
+      'language' => $this->lang->value,
+      'append_to_response' => 'recommendations,similar,videos,credits',
+      'include_video_language' => $this->lang === Language::uk ? 'uk,en' : 'en',
+    ]);
+  }
 
-      case NodeBundle::tv:
-        return $this->nodeApi($this->bundle)->getTvshow($this->tmdb_id, [
-          'language' => $this->lang->name,
-          'append_to_response' => 'recommendations,similar,videos,credits,external_ids',
-        ]);
+  private function details(array $options): array {
+    $api = $this->nodeApi($this->bundle);
+
+    if ($this->bundle === NodeBundle::movie) {
+      return $api->getMovie($this->tmdb_id, $options);
     }
 
-    throw new TmdbApiException(
-      TmdbApiException::STATUS_RESOURCE_NOT_FOUND,
-      'Wrong bundle used.'
-    );
+    $options['append_to_response'] = isset($options['append_to_response'])
+      ? $options['append_to_response'] . ',external_ids'
+      : 'external_ids';
+
+    return $api->getTvshow($this->tmdb_id, $options);
   }
 
   /**
@@ -117,17 +112,13 @@ class FullRequest extends CacheableTmdbRequest {
     // Add simple fields.
     $filtered = [
       'site' => $data['homepage'],
-      'imdb_id' => $data['imdb_id'],
       'overview' => $data['overview'],
-      'poster_path' => $data['poster_path'],
       'production_companies' => $this->allowedFieldsFilter($data['production_companies'], [
         'logo_path',
         'name',
       ]),
       'release_date' => $data['release_date'],
       'runtime' => $data['runtime'],
-      'title' => $data['title'],
-      'vote_average' => $data['vote_average'],
     ];
     // Check and add collection ID if the movie belongs to some.
     if ($data['belongs_to_collection']) {
@@ -155,11 +146,7 @@ class FullRequest extends CacheableTmdbRequest {
         'gender',
         'profile_path',
       ]),
-      'first_air_date' => $data['first_air_date'],
       'site' => $data['homepage'],
-      'in_production' => $data['in_production'],
-      'last_air_date' => $data['last_air_date'],
-      'title' => $data['name'],
       'networks' => $this->allowedFieldsFilter($data['networks'], [
         'name',
         'logo_path',
@@ -167,13 +154,10 @@ class FullRequest extends CacheableTmdbRequest {
       'number_of_episodes' => $data['number_of_episodes'],
       'number_of_seasons' => $data['number_of_seasons'],
       'overview' => $data['overview'],
-      'poster_path' => $data['poster_path'],
       'production_companies' => $this->allowedFieldsFilter($data['production_companies'], [
         'logo_path',
         'name',
       ]),
-      'imdb_id' => $data['external_ids']['imdb_id'] ?? NULL,
-      'vote_average' => $data['vote_average'],
     ];
     // Collect only genres' IDs.
     $filtered['genres_ids'] = array_column($data['genres'], 'id');
@@ -201,7 +185,6 @@ class FullRequest extends CacheableTmdbRequest {
       'id',
       'name',
       'profile_path',
-      'popularity',
     ];
 
     return $this->allowedFieldsFilter($data['credits']['cast'] ?? [], $allowed_fields);
@@ -222,38 +205,36 @@ class FullRequest extends CacheableTmdbRequest {
       'job',
       'name',
       'profile_path',
-      'popularity',
     ];
 
     return $this->allowedFieldsFilter($data['credits']['crew'] ?? [], $allowed_fields);
   }
 
   /**
-   * Purge fields of videos' arrays.
-   *
-   * @param array[] $data
-   *
-   * @return array[]|array
+   * Keep localized trailers first and sort once when writing the file.
    */
   private function purgeVideosFields(array $data): array {
-    if ($videos = $data['videos']['results'] ?? []) {
-      // Remove non-YouTube videos from TMDb API response.
-      foreach ($videos as $key => $video) {
-        if ($video['site'] !== 'YouTube') {
-          unset($videos[$key]);
-        }
+    $videos = [];
+
+    foreach ($data['videos']['results'] ?? [] as $video) {
+      if ($video['site'] === 'YouTube') {
+        $videos[] = [
+          'key' => $video['key'],
+          'name' => $video['name'],
+          'size' => $video['size'],
+          'language' => $video['iso_639_1'] ?? $this->lang->value,
+        ];
       }
-
-      $allowed_fields = [
-        'key',
-        'name',
-        'size',
-      ];
-
-      return $this->allowedFieldsFilter($videos, $allowed_fields);
     }
 
-    return [];
+    usort($videos, function (array $a, array $b): int {
+      $local_a = $a['language'] === $this->lang->value;
+      $local_b = $b['language'] === $this->lang->value;
+
+      return ($local_b <=> $local_a) ?: ($b['size'] <=> $a['size']);
+    });
+
+    return $videos;
   }
 
 }

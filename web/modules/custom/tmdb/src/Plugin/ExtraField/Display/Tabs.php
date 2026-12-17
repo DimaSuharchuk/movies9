@@ -46,11 +46,11 @@ class Tabs extends ExtraTmdbFieldDisplayBase {
       $build['trailers'] = $this->buildAjaxLink('trailers', 'Trailers');
     }
 
-    if ($this->adapter->getCast($bundle, $tmdb_id)) {
+    if ($this->adapter->getCast($bundle, $tmdb_id, $lang)) {
       $build['cast'] = $this->buildAjaxLink('cast', 'Cast');
     }
 
-    if ($this->adapter->getCrew($bundle, $tmdb_id)) {
+    if ($this->adapter->getCrew($bundle, $tmdb_id, $lang)) {
       $build['crew'] = $this->buildAjaxLink('crew', 'Crew');
     }
 

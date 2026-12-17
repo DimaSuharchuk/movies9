@@ -3,6 +3,7 @@
 namespace Drupal\tmdb\Plugin\ExtraField\Display;
 
 use Drupal\Core\Entity\ContentEntityInterface;
+use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\person\Avatar;
 use Drupal\tmdb\enum\TmdbImageFormat;
@@ -56,7 +57,9 @@ class Cast extends ExtraTmdbFieldDisplayBase {
     $bundle = NodeBundle::from($this->entity->bundle());
     $tmdb_id = $this->entity->{'field_tmdb_id'}->value;
 
-    return $this->adapter->getCast($bundle, $tmdb_id);
+    $lang = Language::from($this->entity->language()->getId());
+
+    return $this->adapter->getCast($bundle, $tmdb_id, $lang);
   }
 
   /**

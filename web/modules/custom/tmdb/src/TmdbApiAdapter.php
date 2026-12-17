@@ -16,8 +16,16 @@ use Drupal\tmdb\CacheableTmdbRequest\Recommendations;
 use Drupal\tmdb\CacheableTmdbRequest\Search;
 use Drupal\tmdb\CacheableTmdbRequest\Seasons;
 use Drupal\tmdb\CacheableTmdbRequest\Similar;
+use Drupal\tmdb\dto\MovieTeaser;
+use Drupal\tmdb\dto\MovieTeaserUpdate;
+use Drupal\tmdb\dto\TvTeaser;
+use Drupal\tmdb\dto\TvTeaserUpdate;
 use Drupal\tmdb\enum\TmdbSearchType;
+use Drupal\tmdb\storage\MovieTeaserStorage;
+use Drupal\tmdb\storage\TvTeaserStorage;
+use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Log\LoggerInterface;
+use Tmdb\Exception\TmdbApiException;
 
 class TmdbApiAdapter {
 
@@ -25,7 +33,65 @@ class TmdbApiAdapter {
     private readonly TeaserImporter $importer,
     private readonly TmdbLocalStorage $storage,
     private readonly LoggerInterface $logger,
+    private readonly MovieTeaserStorage $movies,
+    private readonly TvTeaserStorage $tv,
   ) {
+  }
+
+  public function getTeaser(NodeBundle $bundle, int $id): MovieTeaser|TvTeaser|null {
+    $storage = $bundle === NodeBundle::movie ? $this->movies : $this->tv;
+
+    return $storage->load($id);
+  }
+
+  public function getNodeTeaser(NodeInterface $node): MovieTeaser|TvTeaser|null {
+    $id = $node->field_tmdb_id->value;
+
+    return $id ? $this->getTeaser(NodeBundle::from($node->bundle()), $id) : NULL;
+  }
+
+  public function nodeSearchTitle(NodeInterface $node): string {
+    $teaser = $this->getNodeTeaser($node);
+    $title = $teaser->title_en ?? $node->getTranslation(Language::en->value)->getTitle();
+    $title = preg_replace('/[^a-zа-я\d\s-]/iu', '', $title);
+    $year = $teaser->release_year ?? $teaser->start_year ?? NULL;
+
+    return $year ? $title . ' ' . $year : $title;
+  }
+
+  public function fetchTeaser(NodeBundle $bundle, int $id, Language $lang): MovieTeaserUpdate|TvTeaserUpdate {
+    $request = new FullRequest($this->importer, $bundle, $id, $lang);
+
+    return $request->fetchTeaser();
+  }
+
+  /**
+   * Fetch only the missing language, leaving page files for actual page views.
+   */
+  public function ensureTeaser(NodeBundle $bundle, int $id, Language $lang): MovieTeaser|TvTeaser|null {
+    $row = $this->getTeaser($bundle, $id);
+
+    if ($row?->title($lang) && $row->imdb_id !== NULL) {
+      return $row;
+    }
+
+    try {
+      $update = $this->fetchTeaser($bundle, $id, $lang);
+    }
+    catch (TmdbApiException | ClientExceptionInterface $e) {
+      $this->logger->warning('Failed to load @bundle @id (@error).', [
+        '@bundle' => $bundle->value,
+        '@id' => $id,
+        '@error' => $e::class,
+      ]);
+
+      return $row;
+    }
+
+    $storage = $bundle === NodeBundle::movie ? $this->movies : $this->tv;
+    $storage->saveMultiple($update);
+
+    return $storage->load($id);
   }
 
   public function getCollectionById(int $collection_id, Language $lang): ?array {
@@ -55,8 +121,8 @@ class TmdbApiAdapter {
    *
    * @return array
    */
-  public function getCast(NodeBundle $bundle, int $tmdb_id): array {
-    return $this->getFullInfoByTmdbId($bundle, $tmdb_id, Language::en)['cast'] ?? [];
+  public function getCast(NodeBundle $bundle, int $tmdb_id, Language $lang): array {
+    return $this->getFullInfoByTmdbId($bundle, $tmdb_id, $lang)['cast'] ?? [];
   }
 
   /**
@@ -67,8 +133,8 @@ class TmdbApiAdapter {
    *
    * @return array
    */
-  public function getCrew(NodeBundle $bundle, int $tmdb_id): array {
-    return $this->getFullInfoByTmdbId($bundle, $tmdb_id, Language::en)['crew'] ?? [];
+  public function getCrew(NodeBundle $bundle, int $tmdb_id, Language $lang): array {
+    return $this->getFullInfoByTmdbId($bundle, $tmdb_id, $lang)['crew'] ?? [];
   }
 
   /**
@@ -141,7 +207,13 @@ class TmdbApiAdapter {
    * @return string
    */
   public function getImdbId(NodeBundle $bundle, int $tmdb_id, bool $only_cached = FALSE): string {
-    return $this->getCommonFieldsByTmdbId($bundle, $tmdb_id, Language::en, $only_cached)['imdb_id'] ?? '';
+    $row = $this->getTeaser($bundle, $tmdb_id);
+
+    if (!$only_cached && ($row->imdb_id ?? NULL) === NULL) {
+      $row = $this->ensureTeaser($bundle, $tmdb_id, Language::en);
+    }
+
+    return $row->imdb_id ?? '';
   }
 
   /**

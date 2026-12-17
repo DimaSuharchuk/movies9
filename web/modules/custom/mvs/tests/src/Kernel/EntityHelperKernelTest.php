@@ -2,6 +2,7 @@
 
 namespace Drupal\Tests\mvs\Kernel;
 
+use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\language\Entity\ConfigurableLanguage;
@@ -89,7 +90,7 @@ class EntityHelperKernelTest extends KernelTestBase {
     $creator = $this->container->get('entity_creator');
     $adapter = new FakeTmdbApiAdapter();
 
-    $this->sut = new EntityHelper($finder, $adapter, $creator);
+    $this->sut = new EntityHelper($finder, $adapter, $creator, $this->container->get('lock'));
   }
 
   /**
@@ -103,6 +104,19 @@ class EntityHelperKernelTest extends KernelTestBase {
     $nid = $this->sut->prepareNode($bundle, $tmdb_id, TRUE);
     $this->assertIsInt($nid, 'Node ID should be returned');
     $this->assertGreaterThan(0, $nid, 'Node ID should be positive');
+
+    $storage = $this->container->get('entity_type.manager')->getStorage('node');
+    $node = $storage->loadUnchanged($nid);
+    $uk = $node->getTranslation('uk');
+
+    $this->assertSame('en', $node->language()->getId());
+    $this->assertSame('Fake Title', $node->label());
+    $this->assertSame('Fake title UA', $uk->label());
+    $this->assertSame('/en.jpg', $node->field_poster->value);
+    $this->assertSame('/uk.jpg', $uk->field_poster->value);
+    $this->assertSame('tt1234567', $uk->field_imdb_id->value);
+    $this->assertCount(2, $uk->field_genres);
+    $this->assertSame($nid, $this->sut->prepareNode($bundle, $tmdb_id, TRUE));
   }
 
   private function _createNodeFields() {
@@ -112,12 +126,6 @@ class EntityHelperKernelTest extends KernelTestBase {
       'entity_type' => 'node',
       'type' => 'boolean',
     ])->save();
-    //    FieldConfig::create([
-    //      'field_storage' => FieldStorageConfig::loadByName('node', 'field_approved'),
-    //      'bundle' => 'movie',
-    //      'label' => 'Approved',
-    //      'entity_type' => 'node',
-    //    ])->save();
 
     // TMDB ID.
     FieldStorageConfig::create([
@@ -126,12 +134,6 @@ class EntityHelperKernelTest extends KernelTestBase {
       'type' => 'integer',
       'cardinality' => 1,
     ])->save();
-    //    FieldConfig::create([
-    //      'field_storage' => FieldStorageConfig::loadByName('node', 'field_tmdb_id'),
-    //      'bundle' => 'movie',
-    //      'label' => 'Tmdb ID',
-    //      'entity_type' => 'node',
-    //    ])->save();
 
     // IMDb ID.
     FieldStorageConfig::create([
@@ -139,12 +141,6 @@ class EntityHelperKernelTest extends KernelTestBase {
       'entity_type' => 'node',
       'type' => 'string',
     ])->save();
-    //    FieldConfig::create([
-    //      'field_storage' => FieldStorageConfig::loadByName('node', 'field_imdb_id'),
-    //      'bundle' => 'movie',
-    //      'label' => 'IMDb ID',
-    //      'entity_type' => 'node',
-    //    ])->save();
 
     // Poster (string, якщо це кастомний field type — потрібно буде окремо реєструвати тип).
     FieldStorageConfig::create([
@@ -152,34 +148,25 @@ class EntityHelperKernelTest extends KernelTestBase {
       'entity_type' => 'node',
       'type' => 'string',
     ])->save();
-    //    FieldConfig::create([
-    //      'field_storage' => FieldStorageConfig::loadByName('node', 'field_poster'),
-    //      'bundle' => 'movie',
-    //      'label' => 'Poster',
-    //      'entity_type' => 'node',
-    //    ])->save();
 
     // Genres — reference to taxonomy_term:genre.
     FieldStorageConfig::create([
       'field_name' => 'field_genres',
+      'cardinality' => -1,
       'entity_type' => 'node',
       'type' => 'entity_reference',
       'settings' => [
         'target_type' => 'taxonomy_term',
       ],
     ])->save();
-    //    FieldConfig::create([
-    //      'field_storage' => FieldStorageConfig::loadByName('node', 'field_genres'),
-    //      'bundle' => 'movie',
-    //      'label' => 'Genres',
-    //      'entity_type' => 'node',
-    //      'settings' => [
-    //        'handler' => 'default',
-    //        'handler_settings' => [
-    //          'target_bundles' => ['genre' => 'genre'],
-    //        ],
-    //      ],
-    //    ])->save();
+
+    foreach (['field_approved', 'field_tmdb_id', 'field_imdb_id', 'field_poster', 'field_genres'] as $field) {
+      FieldConfig::create([
+        'field_storage' => FieldStorageConfig::loadByName('node', $field),
+        'bundle' => 'movie',
+        'translatable' => $field === 'field_poster',
+      ])->save();
+    }
   }
 
   private function _createTermFields() {
@@ -189,12 +176,6 @@ class EntityHelperKernelTest extends KernelTestBase {
       'type' => 'integer',
       'cardinality' => 1,
     ])->save();
-    //    FieldConfig::create([
-    //      'field_storage' => FieldStorageConfig::loadByName('taxonomy_term', 'field_tmdb_id'),
-    //      'bundle' => 'genre',
-    //      'label' => 'Tmdb ID',
-    //      'entity_type' => 'node',
-    //    ])->save();
 
     FieldStorageConfig::create([
       'field_name' => 'field_used_in',
@@ -208,13 +189,13 @@ class EntityHelperKernelTest extends KernelTestBase {
       ],
       'cardinality' => 1,
     ])->save();
-    //    FieldConfig::create([
-    //      'field_name' => 'field_used_in',
-    //      'entity_type' => 'taxonomy_term',
-    //      'bundle' => 'genre',
-    //      'label' => 'Used in',
-    //      'required' => TRUE,
-    //    ])->save();
+
+    foreach (['field_tmdb_id', 'field_used_in'] as $field) {
+      FieldConfig::create([
+        'field_storage' => FieldStorageConfig::loadByName('taxonomy_term', $field),
+        'bundle' => 'genre',
+      ])->save();
+    }
   }
 
 }

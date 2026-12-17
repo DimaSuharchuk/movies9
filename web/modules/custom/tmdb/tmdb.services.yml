@@ -5,6 +5,8 @@ services:
       - '@tmdb.teaser_importer'
       - '@tmdb.local_storage'
       - '@logger.channel.tmdb'
+      - '@tmdb.movie_teaser_storage'
+      - '@tmdb.tv_teaser_storage'
   logger.channel.tmdb:
     parent: logger.channel_base
     arguments: ['tmdb']

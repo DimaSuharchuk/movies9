@@ -4,6 +4,8 @@ namespace Drupal\tmdb\dto;
 
 final readonly class MovieTeaser {
 
+  use LocalizedTeaser;
+
   public function __construct(
     public int $tmdb_id,
     public ?string $title_uk,

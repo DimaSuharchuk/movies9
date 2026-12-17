@@ -8,9 +8,6 @@ use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Language\LanguageManager;
 use Drupal\Core\Link;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
-use Drupal\mvs\DateHelper;
-use Drupal\mvs\enum\Language;
-use Drupal\mvs\enum\NodeBundle;
 use Drupal\tmdb\NnmHelper;
 use Drupal\tmdb\TmdbApiAdapter;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -25,8 +22,6 @@ class NnmController implements ContainerInjectionInterface {
 
   private ?TmdbApiAdapter $adapter;
 
-  private ?DateHelper $date_helper;
-
   private ?NnmHelper $nnm;
 
   /**
@@ -40,7 +35,6 @@ class NnmController implements ContainerInjectionInterface {
     $instance->node_storage = $entity_type_manager->getStorage('node');
     $instance->language_manager = $container->get('language_manager');
     $instance->adapter = $container->get('tmdb.adapter');
-    $instance->date_helper = $container->get('date_helper');
     $instance->nnm = $container->get('tmdb.nnm_helper');
 
     return $instance;
@@ -49,23 +43,7 @@ class NnmController implements ContainerInjectionInterface {
   public function getTable(int $nid): array {
     /** @var \Drupal\node\NodeInterface $node */
     $node = $this->node_storage->load($nid);
-    $node = $node->getTranslation(Language::en->name);
-
-    $search_string = preg_replace('/[^a-zа-я\d\s-]/iu', '', $node->getTitle());
-
-    switch (NodeBundle::from($node->bundle())) {
-      case NodeBundle::movie:
-        if ($release_date = $this->adapter->getCommonFieldValue($node, 'release_date')) {
-          $search_string .= ' ' . $this->date_helper->dateStringToYear($release_date);
-        }
-        break;
-
-      case NodeBundle::tv:
-        if ($start_date = $this->adapter->getCommonFieldValue($node, 'first_air_date')) {
-          $search_string .= ' ' . $this->date_helper->dateStringToYear($start_date);
-        }
-        break;
-    }
+    $search_string = $this->adapter->nodeSearchTitle($node);
 
     if ($rows = $this->nnm->getAllTorrentsData($search_string)) {
       $header = [

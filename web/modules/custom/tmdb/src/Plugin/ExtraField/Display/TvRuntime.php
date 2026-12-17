@@ -47,12 +47,12 @@ class TvRuntime extends ExtraTmdbFieldDisplayBase {
     $build = [];
     $runtime = 0;
     $tmdb_id = $entity->{'field_tmdb_id'}->value;
-    $lang = Language::en;
+    $lang = Language::from($entity->language()->getId());
     $seasons_count = $this->adapter->getCommonFieldsByTmdbId(NodeBundle::tv, $tmdb_id, $lang)['number_of_seasons'] ?? 0;
 
     for ($i = 1; $i <= $seasons_count; $i++) {
       $season = $this->adapter->getSeason($tmdb_id, $i, $lang);
-      $runtime += $this->seasonBuilder->calculateSeasonRuntime($season['episodes'], TRUE);
+      $runtime += $this->seasonBuilder->calculateSeasonRuntime($season['episodes'] ?? [], TRUE);
     }
 
     if ($runtime) {

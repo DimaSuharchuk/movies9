@@ -13,6 +13,7 @@ services:
       - '@entity_finder'
       - '@tmdb.adapter'
       - '@entity_creator'
+      - '@lock'
   date_helper:
     class: Drupal\mvs\DateHelper
     arguments:

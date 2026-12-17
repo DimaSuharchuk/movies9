@@ -23,10 +23,8 @@ class Videos extends ExtraTmdbFieldDisplayBase {
    */
   public function build(ContentEntityInterface $entity): array {
     $lang = Language::from($entity->language()->getId());
-    $is_eng = $lang == Language::en;
-    $eng_videos = $this->getVideos(Language::en);
-    $videos = !$is_eng ? $this->getVideos($lang) : [];
-    $videos = array_merge($videos, $eng_videos);
+    $bundle = NodeBundle::from($entity->bundle());
+    $videos = $this->adapter->getVideos($bundle, $entity->field_tmdb_id->value, $lang);
 
     if ($videos) {
       $build = [
@@ -47,28 +45,6 @@ class Videos extends ExtraTmdbFieldDisplayBase {
   }
 
   /**
-   * @param Language $lang
-   *
-   * @return array
-   *
-   * @see TmdbApiAdapter::getVideos()
-   */
-  private function getVideos(Language $lang): array {
-    $bundle = NodeBundle::from($this->entity->bundle());
-    $tmdb_id = $this->entity->{'field_tmdb_id'}->value;
-
-    $videos = $this->adapter->getVideos($bundle, $tmdb_id, $lang);
-    // Sort videos by size.
-    $this->sortBySize($videos);
-
-    foreach ($videos as &$video) {
-      $video['language'] = $lang;
-    }
-
-    return $videos;
-  }
-
-  /**
    * @param array $videos
    *   Videos from TMDb API for render.
    * @param Language $lang
@@ -84,25 +60,12 @@ class Videos extends ExtraTmdbFieldDisplayBase {
         '#name' => $video['name'],
         '#size' => $video['size'],
         '#key' => $video['key'],
-        '#video_language' => $video['language']->name,
+        '#video_language' => $video['language'],
         '#language' => $lang->name,
       ];
     }
 
     return $build;
-  }
-
-  /**
-   * Sort videos by size: videos with better quality go to the top.
-   *
-   * @param array $videos
-   *   Videos from TMDb API.
-   */
-  private function sortBySize(array &$videos): void {
-    usort($videos, function ($a, $b) {
-      // Better videos up.
-      return $b['size'] <=> $a['size'];
-    });
   }
 
 }

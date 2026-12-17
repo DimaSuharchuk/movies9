@@ -36,24 +36,13 @@ final readonly class TeaserImporter {
           continue;
         }
 
-        $fields = $this->localizedFields($lang, $item);
+        $update = $this->update($lang, $type, $item);
 
-        if ($type === NodeBundle::movie) {
-          $movies[] = new MovieTeaserUpdate(
-            $item['id'],
-            ...$fields,
-            imdb_id: $this->imdbId($item),
-            release_year: $this->year($item, 'release_date'),
-          );
+        if ($update instanceof MovieTeaserUpdate) {
+          $movies[] = $update;
         }
         else {
-          $tv[] = new TvTeaserUpdate(
-            $item['id'],
-            ...$fields,
-            imdb_id: $this->imdbId($item['external_ids'] ?? []),
-            start_year: $this->year($item, 'first_air_date'),
-            end_year: $this->endYear($item),
-          );
+          $tv[] = $update;
         }
       }
     }
@@ -65,6 +54,27 @@ final readonly class TeaserImporter {
     if ($tv) {
       $this->tv->saveMultiple(...$tv);
     }
+  }
+
+  public function update(Language $lang, NodeBundle $type, array $item): MovieTeaserUpdate|TvTeaserUpdate {
+    $fields = $this->localizedFields($lang, $item);
+
+    if ($type === NodeBundle::movie) {
+      return new MovieTeaserUpdate(
+        $item['id'],
+        ...$fields,
+        imdb_id: $this->imdbId($item),
+        release_year: $this->year($item, 'release_date'),
+      );
+    }
+
+    return new TvTeaserUpdate(
+      $item['id'],
+      ...$fields,
+      imdb_id: $this->imdbId($item['external_ids'] ?? []),
+      start_year: $this->year($item, 'first_air_date'),
+      end_year: $this->endYear($item),
+    );
   }
 
   private function localizedFields(Language $lang, array $item): array {
@@ -89,14 +99,15 @@ final readonly class TeaserImporter {
     return $fields;
   }
 
-  private function imdbId(array $item): string|Omitted|null {
+  private function imdbId(array $item): string|Omitted {
     if (!array_key_exists('imdb_id', $item)) {
       return Omitted::Field;
     }
 
     $id = $item['imdb_id'];
 
-    return $id && is_imdb_id($id) ? $id : NULL;
+    // An explicit absence is known until refresh. Missing keys stay unknown.
+    return $id && is_imdb_id($id) ? $id : '';
   }
 
   private function year(array $item, string $field): int|Omitted|null {

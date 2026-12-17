@@ -48,27 +48,46 @@ final readonly class TeaserMetadataController implements ContainerInjectionInter
       $bundle = NodeBundle::from($name);
       $storage = $bundle === NodeBundle::movie ? $this->movies : $this->tv;
       $teasers = $storage->loadMultiple(array_keys($keys));
+      $updates = [];
 
       foreach ($keys as $id => $key) {
         $title = $teasers[$id]->title_en ?? NULL;
         $imdb_id = $teasers[$id]->imdb_id ?? NULL;
 
-        if (!$title || !$imdb_id) {
-          $common = $this->loadEnglishFields($bundle, $id, $key);
+        if (!$title || $imdb_id === NULL) {
+          try {
+            $update = $this->adapter->fetchTeaser($bundle, $id, Language::en);
+            $updates[] = $update;
 
-          if (!$common && !$title && !$imdb_id) {
-            continue;
+            if (is_string($update->title_en)) {
+              $title = mb_substr($update->title_en, 0, 128);
+            }
+
+            if (is_string($update->imdb_id)) {
+              $imdb_id = $update->imdb_id;
+            }
+          }
+          catch (\Exception $e) {
+            $this->logger->warning('Could not load teaser @key (@error).', [
+              '@key' => $key,
+              '@error' => $e::class,
+            ]);
           }
 
-          $title ??= $common['title'] ?? '';
-          $imdb_id ??= $common['imdb_id'] ?? NULL;
+          if (!$title && !$imdb_id) {
+            continue;
+          }
         }
 
-        $items[$key] = ['title' => $title, 'rating' => 0];
+        $items[$key] = ['title' => $title ?? '', 'rating' => 0];
 
         if ($imdb_id && is_imdb_id($imdb_id)) {
           $imdbIds[$key] = $imdb_id;
         }
+      }
+
+      if ($updates) {
+        $storage->saveMultiple(...$updates);
       }
     }
 
@@ -79,21 +98,6 @@ final readonly class TeaserMetadataController implements ContainerInjectionInter
     }
 
     return new JsonResponse((object) $items);
-  }
-
-  private function loadEnglishFields(NodeBundle $bundle, int $id, string $key): array {
-    try {
-      return $this->adapter->getCommonFieldsByTmdbId($bundle, $id, Language::en) ?? [];
-    }
-    catch (\Exception $e) {
-      // A failed lookup should not discard the rest of the batch.
-      $this->logger->warning('Could not load teaser @key (@error).', [
-        '@key' => $key,
-        '@error' => $e::class,
-      ]);
-
-      return [];
-    }
   }
 
   /**

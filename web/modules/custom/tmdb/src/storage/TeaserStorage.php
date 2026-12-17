@@ -18,6 +18,9 @@ abstract class TeaserStorage {
 
   private const int LIFETIME = 100 * 86400;
 
+  /** @var array<int, T|null> Single lookups shared by full page fields. */
+  private array $loaded = [];
+
   public function __construct(
     private readonly Connection $database,
     private readonly TimeInterface $time,
@@ -27,6 +30,17 @@ abstract class TeaserStorage {
 
   public function cacheTag(int $tmdb_id): string {
     return static::TABLE . ':' . $tmdb_id;
+  }
+
+  /**
+   * @return T|null
+   */
+  public function load(int $id): MovieTeaser|TvTeaser|null {
+    if (!array_key_exists($id, $this->loaded)) {
+      $this->loaded[$id] = $this->loadMultiple([$id])[$id] ?? NULL;
+    }
+
+    return $this->loaded[$id];
   }
 
   /**
@@ -71,6 +85,7 @@ abstract class TeaserStorage {
     $tags = [];
 
     foreach ($incoming as $id => $fields) {
+      unset($this->loaded[$id]);
       $current = $stored[$id] ?? NULL;
 
       if ($current) {

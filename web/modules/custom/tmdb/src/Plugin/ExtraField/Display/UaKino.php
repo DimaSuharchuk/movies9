@@ -42,12 +42,12 @@ final class UaKino extends ExtraTmdbFieldDisplayBase {
       $this->current_user->id() == 1
       || in_array('verified', $this->current_user->getRoles())
     ) {
-      /** @var \Drupal\node\NodeInterface $node */
-      $node = $entity->getTranslation(Language::en->name);
+      $title = $this->adapter->getNodeTeaser($entity)?->title_en
+        ?? $entity->getTranslation(Language::en->value)->getTitle();
 
       // https://uakino.best/index.php?do=search&subaction=search&from_page=0&story=bee+movie
       // Replace some characters to a space.
-      $search = str_replace(["'", '/'], ' ', $node->getTitle());
+      $search = str_replace(["'", '/'], ' ', $title);
       // Remove all characters except allowed.
       $search = preg_replace('/[^a-z\d\s-]/iu', '', $search);
 

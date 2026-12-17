@@ -186,17 +186,12 @@ class TmdbFieldLazyBuilder implements TrustedCallbackInterface {
    * @return array
    */
   public function renderNodeOriginalTitleField(string $bundle, int $tmdb_id): array {
-    $common = $this->tmdb_adapter->getCommonFieldsByTmdbId(
-      NodeBundle::from($bundle),
-      $tmdb_id,
-      Language::en,
-      TRUE,
-    );
+    $teaser = $this->tmdb_adapter->getTeaser(NodeBundle::from($bundle), $tmdb_id);
 
-    if (!empty($common['title'])) {
+    if ($teaser?->title_en) {
       return [
         '#theme' => 'tmdb_field',
-        '#content' => $common['title'],
+        '#content' => $teaser->title_en,
         '#css_class' => 'original_title',
       ];
     }

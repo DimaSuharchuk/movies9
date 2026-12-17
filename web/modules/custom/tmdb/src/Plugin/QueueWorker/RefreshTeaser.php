@@ -63,7 +63,7 @@ final class RefreshTeaser extends QueueWorkerBase implements ContainerFactoryPlu
     $request = new FullRequest($this->importer, $bundle, $id, Language::from($language));
 
     try {
-      $request->refreshTeaser();
+      $storage->saveMultiple($request->fetchTeaser());
     }
     catch (TmdbApiException $e) {
       if ($e->getCode() !== TmdbApiException::STATUS_RESOURCE_NOT_FOUND) {

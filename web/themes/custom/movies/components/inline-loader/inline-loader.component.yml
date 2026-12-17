@@ -1,0 +1,11 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+
+name: Inline loader
+status: stable
+
+props:
+  type: object
+  properties:
+    label:
+      type: string
+      title: Accessible loading message

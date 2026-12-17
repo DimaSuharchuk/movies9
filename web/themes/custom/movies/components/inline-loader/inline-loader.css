@@ -1,0 +1,23 @@
+.inline-loader {
+  display: inline-block;
+  box-sizing: border-box;
+  width: .85em;
+  height: .85em;
+  vertical-align: -.04em;
+  border: .125em solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: inline-loader-spin .8s linear infinite;
+}
+
+@keyframes inline-loader-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inline-loader {
+    animation: none;
+  }
+}

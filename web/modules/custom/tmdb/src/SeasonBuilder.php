@@ -149,7 +149,10 @@ class SeasonBuilder {
         'pending' => [
           '#theme' => 'field_with_label',
           '#label' => 'imdb',
-          '#content' => '…',
+          '#content' => [
+            '#type' => 'component',
+            '#component' => 'movies:inline-loader',
+          ],
         ],
       ];
     }

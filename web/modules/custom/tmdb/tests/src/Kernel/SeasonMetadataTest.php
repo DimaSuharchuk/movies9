@@ -10,8 +10,10 @@ use Drupal\tmdb\Controller\SeasonMetadataController;
 use Drupal\tmdb\SeasonMetadata;
 use Drupal\tmdb\TmdbApiAdapter;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 #[Group('tmdb')]
+#[RunTestsInSeparateProcesses]
 final class SeasonMetadataTest extends KernelTestBase {
 
   public function testEnglishSeasonOnUkrainianPage(): void {
@@ -41,7 +43,7 @@ final class SeasonMetadataTest extends KernelTestBase {
   public function testColdAndWarmSeason(): void {
     require_once DRUPAL_ROOT . '/modules/custom/imdb/imdb.module';
 
-    $adapter = $this->createMock(TmdbApiAdapter::class);
+    $adapter = $this->createStub(TmdbApiAdapter::class);
     $ratings = $this->createMock(ImdbRating::class);
     $metadata = new SeasonMetadata($adapter, $ratings);
     $episodes = array_map(fn($number) => ['episode_number' => $number], [1, 2, 3, 5, 6, 7, 9]);

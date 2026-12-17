@@ -20,10 +20,12 @@ use Drupal\tmdb\TmdbApiAdapter;
 use Drupal\tmdb\TmdbFieldLazyBuilder;
 use Drupal\tmdb\TmdbTeaser;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\Request;
 
 #[Group('tmdb')]
+#[RunTestsInSeparateProcesses]
 final class TeaserStorageTest extends KernelTestBase {
 
   protected function setUp(): void {

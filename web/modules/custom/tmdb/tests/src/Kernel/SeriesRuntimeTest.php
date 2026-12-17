@@ -7,8 +7,10 @@ use Drupal\mvs\enum\Language;
 use Drupal\tmdb\SeriesRuntime;
 use Drupal\tmdb\TmdbApiAdapter;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 #[Group('tmdb')]
+#[RunTestsInSeparateProcesses]
 final class SeriesRuntimeTest extends KernelTestBase {
 
   private function runtime(TmdbApiAdapter $adapter): SeriesRuntime {

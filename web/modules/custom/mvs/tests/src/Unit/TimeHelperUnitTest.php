@@ -12,8 +12,6 @@ use PHPUnit\Framework\TestCase;
 #[Group('mvs')]
 class TimeHelperUnitTest extends TestCase {
 
-  private $translationManagerMock;
-
   /**
    * @var \Drupal\mvs\TimeHelper
    */
@@ -22,8 +20,7 @@ class TimeHelperUnitTest extends TestCase {
   protected function setUp(): void {
     parent::setUp();
 
-    $this->translationManagerMock = $this->createMock(TranslationManager::class);
-    $this->sut = new TimeHelper($this->translationManagerMock);
+    $this->sut = new TimeHelper($this->createStub(TranslationManager::class));
   }
 
   /**

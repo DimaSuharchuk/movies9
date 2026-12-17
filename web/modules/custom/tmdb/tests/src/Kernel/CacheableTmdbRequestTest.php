@@ -7,11 +7,13 @@ use Drupal\tmdb\CacheableTmdbRequest\CacheableTmdbRequest;
 use Drupal\tmdb\TmdbLocalStorage;
 use Drupal\tmdb\TmdbLocalStorageFilePath;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Psr\Log\LoggerInterface;
 use Tmdb\Client;
 use Tmdb\Exception\UnexpectedResponseException;
 
 #[Group('tmdb')]
+#[RunTestsInSeparateProcesses]
 final class CacheableTmdbRequestTest extends KernelTestBase {
 
   public function testFailedRequestCanBeRetried(): void {

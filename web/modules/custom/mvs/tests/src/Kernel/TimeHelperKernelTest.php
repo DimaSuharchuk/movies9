@@ -6,9 +6,11 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\mvs\TimeHelper;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 #[CoversClass('TimeHelper')]
 #[Group('mvs')]
+#[RunTestsInSeparateProcesses]
 class TimeHelperKernelTest extends KernelTestBase {
 
   protected TimeHelper $sut;

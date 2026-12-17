@@ -15,9 +15,11 @@ use Drupal\taxonomy\Entity\Vocabulary;
 use Drupal\Tests\mvs\Kernel\Stub\FakeTmdbApiAdapter;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 #[CoversClass('Drupal\mvs\EntityHelper')]
 #[Group('mvs')]
+#[RunTestsInSeparateProcesses]
 class EntityHelperKernelTest extends KernelTestBase {
 
   protected static $modules = [

@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 #[Group('mvs')]
 class DateHelperUnitTest extends TestCase {
 
-  private $formatterMock;
+  private DateFormatter $formatter;
 
   private DateHelper $sut;
 
@@ -24,8 +24,8 @@ class DateHelperUnitTest extends TestCase {
   protected function setUp(): void {
     parent::setUp();
 
-    $this->formatterMock = $this->createMock(DateFormatter::class);
-    $this->sut = new DateHelper($this->formatterMock);
+    $this->formatter = $this->createStub(DateFormatter::class);
+    $this->sut = new DateHelper($this->formatter);
   }
 
   /**
@@ -35,7 +35,7 @@ class DateHelperUnitTest extends TestCase {
   public function testDateStringToYear(): void {
     $input = '1999-03-12';
     // DateFormatter::format should return year.
-    $this->formatterMock->method('format')->willReturn('1999');
+    $this->formatter->method('format')->willReturn('1999');
 
     $result = $this->sut->dateStringToYear($input);
     $this->assertEquals('1999', $result);
@@ -51,13 +51,13 @@ class DateHelperUnitTest extends TestCase {
 
     $timestamp = new DateTimeImmutable($input)->getTimestamp();
 
-    // We expect the formatter to return a string like this.
-    $this->formatterMock->expects($this->once())
+    $formatter = $this->createMock(DateFormatter::class);
+    $formatter->expects($this->once())
       ->method('format')
       ->with($timestamp, 'custom', $format)
       ->willReturn('12 March 1999');
 
-    $result = $this->sut->dateStringToReleaseDateFormat($input);
+    $result = (new DateHelper($formatter))->dateStringToReleaseDateFormat($input);
     $this->assertEquals('12 March 1999', $result);
   }
 

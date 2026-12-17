@@ -66,20 +66,6 @@ mvs.node_original_title_field:
     _controller: '\Drupal\mvs\Controller\NodeController::nodeOriginalTitle'
   requirements:
     _permission: 'access content'
-mvs.season_original_title_field:
-  path: '/field/original-title/season/{tv_tmdb_id}/{season_number}'
-  defaults:
-    _title: 'Season original title'
-    _controller: '\Drupal\mvs\Controller\NodeController::seasonOriginalTitle'
-  requirements:
-    _permission: 'access content'
-mvs.episode_original_title_field:
-  path: '/field/original-title/episode/{tv_tmdb_id}/{season_number}/{episode_number}'
-  defaults:
-    _title: 'Episode original title'
-    _controller: '\Drupal\mvs\Controller\NodeController::episodeOriginalTitle'
-  requirements:
-    _permission: 'access content'
 
 #
 # Person handlers.

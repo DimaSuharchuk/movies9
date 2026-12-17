@@ -22,6 +22,7 @@ use Drupal\tmdb\TmdbApiAdapter;
 use Drupal\tmdb\TmdbTeaser;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
 
 class NodeController implements ContainerInjectionInterface {
 
@@ -108,6 +109,7 @@ class NodeController implements ContainerInjectionInterface {
   /**
    * Replace block "js-replaceable-block" with content of some tab context.
    *
+   * @param Request $request
    * @param int|string $node_id
    *   Node ID.
    * @param string $tab
@@ -115,20 +117,23 @@ class NodeController implements ContainerInjectionInterface {
    *
    * @return AjaxResponse
    */
-  public function nodeTabsAjaxHandler(int|string $node_id, string $tab): AjaxResponse {
+  public function nodeTabsAjaxHandler(Request $request, int|string $node_id, string $tab): AjaxResponse {
     $response = new AjaxResponse();
 
-    if ($node = Node::load($node_id)) {
-      $response->addCommand(
-        new ReplaceCommand(
-          '#js-replaceable-block',
-          $this->node_builder->view($node, $tab)
-        )
-      );
+    $node = Node::load($node_id);
+
+    if (!$node || !$node->access('view')) {
+      return $response->setStatusCode(404);
     }
-    else {
-      $response->setStatusCode(404);
-    }
+
+    // A late automatic response must never replace a manually selected tab.
+    $initial = $tab === 'seasons' && $request->query->getBoolean('initial');
+    $selector = $initial ? '#js-replaceable-block:has([data-initial-season])' : '#js-replaceable-block';
+
+    $response->addCommand(new ReplaceCommand(
+      $selector,
+      $this->node_builder->view($node, $tab),
+    ));
 
     return $response;
   }
@@ -146,20 +151,21 @@ class NodeController implements ContainerInjectionInterface {
   public function seasonTabsAjaxHandler($node_id, $season): AjaxResponse {
     $response = new AjaxResponse();
 
-    if ($node = Node::load($node_id)) {
-      $langcode = $this->language_manager->getCurrentLanguage()->getId();
-      $lang = Language::from($langcode);
+    $node = Node::load($node_id);
 
-      $response->addCommand(
-        new HtmlCommand(
-          '#js-replaceable-block',
-          $this->season_builder->buildSeason($node, $season, $lang)
-        )
-      );
+    if (
+      !$node
+      || $node->bundle() !== NodeBundle::tv->value
+      || !$node->access('view')
+    ) {
+      return $response->setStatusCode(404);
     }
-    else {
-      $response->setStatusCode(404);
-    }
+
+    $lang = Language::from($this->language_manager->getCurrentLanguage()->getId());
+    $response->addCommand(new HtmlCommand(
+      '#js-replaceable-block',
+      $this->season_builder->buildSeason($node, $season, $lang),
+    ));
 
     return $response;
   }
@@ -256,42 +262,6 @@ class NodeController implements ContainerInjectionInterface {
     $teaser = $this->adapter->ensureTeaser(NodeBundle::from($bundle), $tmdb_id, Language::en);
 
     return new AjaxResponse($teaser?->title_en);
-  }
-
-  /**
-   * Returns the TV's season title on English.
-   *
-   * @param int $tv_tmdb_id
-   * @param int $season_number
-   *
-   * @return AjaxResponse
-   */
-  public function seasonOriginalTitle(int $tv_tmdb_id, int $season_number): AjaxResponse {
-    $season = $this->adapter->getSeason($tv_tmdb_id, $season_number, Language::en);
-
-    return new AjaxResponse($season['title'] ?? NULL);
-  }
-
-  /**
-   * Returns the episode title on English.
-   *
-   * @param int $tv_tmdb_id
-   * @param int $season_number
-   * @param int $episode_number
-   *
-   * @return AjaxResponse
-   */
-  public function episodeOriginalTitle(int $tv_tmdb_id, int $season_number, int $episode_number): AjaxResponse {
-    if ($season = $this->adapter->getSeason($tv_tmdb_id, $season_number, Language::en)) {
-      // Search for an episode.
-      foreach ($season['episodes'] as $episode) {
-        if ($episode['episode_number'] == $episode_number) {
-          return new AjaxResponse($episode['name']);
-        }
-      }
-    }
-
-    return new AjaxResponse();
   }
 
 }

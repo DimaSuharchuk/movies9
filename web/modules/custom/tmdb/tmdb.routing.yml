@@ -33,3 +33,19 @@ tmdb.series_runtime:
       node:
         type: entity:node
   methods: [POST]
+
+tmdb.season_metadata:
+  path: '/season-metadata/{langcode}/{node}/{season}/{offset}'
+  defaults:
+    _controller: '\Drupal\tmdb\Controller\SeasonMetadataController::load'
+  requirements:
+    _entity_access: 'node.view'
+    node: '\d+'
+    langcode: 'uk|en'
+    season: '\d+'
+    offset: '\d+'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [POST]

@@ -2,6 +2,7 @@
 
 namespace Drupal\tmdb;
 
+use Drupal\Core\Lock\LockBackendInterface;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\node\NodeInterface;
@@ -35,6 +36,7 @@ class TmdbApiAdapter {
     private readonly LoggerInterface $logger,
     private readonly MovieTeaserStorage $movies,
     private readonly TvTeaserStorage $tv,
+    private readonly LockBackendInterface $lock,
   ) {
   }
 
@@ -295,7 +297,27 @@ class TmdbApiAdapter {
   public function getSeason(int $tv_tmdb_id, int $season_number, Language $lang, bool $only_cached = FALSE): ?array {
     $query = new Seasons($tv_tmdb_id, $season_number, $lang);
 
-    return $this->execute($query, $only_cached);
+    $season = $this->execute($query, TRUE);
+
+    if ($season !== NULL || $only_cached) {
+      return $season;
+    }
+
+    // Runtime calculation and the season tab can request the same file.
+    $key = "tmdb:season:$tv_tmdb_id:$season_number:$lang->value";
+
+    if (!$this->lock->acquire($key)) {
+      $this->lock->wait($key, 10);
+
+      return $this->execute($query, TRUE);
+    }
+
+    try {
+      return $this->execute($query);
+    }
+    finally {
+      $this->lock->release($key);
+    }
   }
 
   /**
@@ -313,7 +335,10 @@ class TmdbApiAdapter {
   public function getEpisodeImdbId(int $tv_tmdb_id, int $season_number, int $episode_number, bool $only_cached = FALSE): ?string {
     $query = new EpisodeImdbId($tv_tmdb_id, $season_number, $episode_number);
 
-    return $this->execute($query, $only_cached)['imdb_id'] ?? NULL;
+    $data = $this->execute($query, $only_cached);
+
+    // An empty ID is a known absence. NULL means the file is missing.
+    return $data === NULL ? NULL : ($data['imdb_id'] ?? '');
   }
 
   /**

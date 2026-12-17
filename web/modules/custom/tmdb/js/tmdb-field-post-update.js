@@ -1,4 +1,4 @@
-(Drupal => {
+((Drupal, once) => {
   const ratingSelector = '.js--node-imdb-rating-placeholder';
   const selector = ratingSelector + ', .js--node-original-title-placeholder';
   const waiting = new Map();
@@ -100,154 +100,69 @@
     }
   }
 
-  Drupal.behaviors.seasonOriginalTitleUpdate = {
-    attach: context => {
-      const prepareAndReplace = placeholder => {
-        const tv_tmdb_id = placeholder.getAttribute("data-tmdb_id");
-        const season = placeholder.getAttribute("data-season");
+  Drupal.behaviors.seasonMetadata = {
+    attach(context) {
+      once('season-metadata', '[data-season-metadata]', context).forEach(marker => {
+        loadSeason(marker).catch(error => {
+          if (marker.isConnected) {
+            marker.closest('#js-replaceable-block').querySelectorAll('[data-episode-rating]').forEach(element => {
+              element.replaceWith(buildImdbRatingFieldHtml('–'));
+            });
+          }
 
-        const url = `/field/original-title/season/${tv_tmdb_id}/${season}`;
-        // AJAX replace.
-        ajaxReplaceOriginalTitlePlaceholder(placeholder, url);
-      };
-
-      const placeholderClass = "js--season-original-title-placeholder";
-      // If context = element.
-      if (context.classList && context.classList.contains(placeholderClass)) {
-        prepareAndReplace(context);
-      }
-      // If context = array of elements (after AJAX call).
-      else {
-        context.querySelectorAll(`.${placeholderClass}`).forEach(
-          placeholder => prepareAndReplace(placeholder)
-        );
-      }
-    }
-  };
-  Drupal.behaviors.seasonImdbRatingUpdate = {
-    attach: context => {
-      const prepareAndReplace = placeholder => {
-        const tv_tmdb_id = placeholder.getAttribute('data-tmdb_id');
-        const season = placeholder.getAttribute('data-season');
-
-        const url = `/field/imdb-rating/season/${tv_tmdb_id}/${season}`;
-        // AJAX replace.
-        ajaxReplaceImdbRatingPlaceholder(placeholder, url);
-      };
-
-      const placeholderClass = 'js--season-imdb-rating-placeholder';
-      // If context = element.
-      if (context.classList && context.classList.contains(placeholderClass)) {
-        prepareAndReplace(context);
-      }
-      // If context = array of elements (after AJAX call).
-      else {
-        context.querySelectorAll(`.${placeholderClass}`).forEach(
-          placeholder => prepareAndReplace(placeholder),
-        );
-      }
+          console.warn('Could not load season metadata', error);
+        });
+      });
     },
   };
 
-  Drupal.behaviors.episodeImdbRatingUpdate = {
-    attach: context => {
-      const prepareAndReplace = placeholder => {
-        const tv_tmdb_id = placeholder.getAttribute("data-tmdb_id");
-        const season = placeholder.getAttribute("data-season");
-        const episode = placeholder.getAttribute("data-episode");
+  async function loadSeason(marker) {
+    const block = marker.closest('#js-replaceable-block');
+    const path = 'season-metadata/' + marker.dataset.seasonMetadata;
+    let offset = 0;
 
-        const url = `/field/imdb-rating/episode/${tv_tmdb_id}/${season}/${episode}`;
-        // AJAX replace.
-        ajaxReplaceImdbRatingPlaceholder(placeholder, url);
-      };
+    while (marker.isConnected) {
+      const response = await fetch(Drupal.url(path + '/' + offset), {method: 'POST'});
 
-      const placeholderClass = "js--episode-imdb-rating-placeholder";
-      // If context = element.
-      if (context.classList && context.classList.contains(placeholderClass)) {
-        prepareAndReplace(context);
+      if (!marker.isConnected) {
+        return;
       }
-      // If context = array of elements (after AJAX call).
-      else {
-        context.querySelectorAll(`.${placeholderClass}`).forEach(
-          placeholder => prepareAndReplace(placeholder)
-        );
-      }
-    }
-  };
-  Drupal.behaviors.episodeOriginalTitleUpdate = {
-    attach: context => {
-      const prepareAndReplace = placeholder => {
-        const tv_tmdb_id = placeholder.getAttribute("data-tmdb_id");
-        const season = placeholder.getAttribute("data-season");
-        const episode = placeholder.getAttribute("data-episode");
 
-        const url = `/field/original-title/episode/${tv_tmdb_id}/${season}/${episode}`;
-        // AJAX replace.
-        ajaxReplaceOriginalTitlePlaceholder(placeholder, url);
-      };
-
-      const placeholderClass = "js--episode-original-title-placeholder";
-      // If context = element.
-      if (context.classList && context.classList.contains(placeholderClass)) {
-        prepareAndReplace(context);
+      if (!response.ok) {
+        throw new Error('Season metadata HTTP ' + response.status);
       }
-      // If context = array of elements (after AJAX call).
-      else {
-        context.querySelectorAll(`.${placeholderClass}`).forEach(
-          placeholder => prepareAndReplace(placeholder)
-        );
-      }
-    }
-  };
 
-  /**
-   * Get IMDb rating from prepared url, prepare html for field "imdb rating"
-   * and replace placeholder with that html.
-   *
-   * @param placeholder
-   *   DOM element of placeholder to replace.
-   * @param url
-   *   Url for AJAX request.
-   */
-  const ajaxReplaceImdbRatingPlaceholder = (placeholder, url) => {
-    const request = new XMLHttpRequest();
-    request.open("GET", url);
-    request.onload = function () {
-      if (this.status >= 200 && this.status < 400) {
-        if (isNumeric(this.response) && this.response !== "0") {
-          // Replace placeholder with IMDb rating.
-          placeholder.replaceWith(buildImdbRatingFieldHtml(this.response));
+      const {titles, ratings, next} = await response.json();
+
+      if (!marker.isConnected) {
+        return;
+      }
+
+      block.querySelectorAll('[data-episode-title]').forEach(element => {
+        const title = titles[element.dataset.episodeTitle];
+
+        if (title) {
+          element.replaceWith(buildOriginalTitleFieldHtml(title));
         }
         else {
-          placeholder.replaceWith(buildImdbRatingFieldHtml('–'));
+          element.remove();
         }
-      }
-    };
-    request.send();
-  }
+      });
 
-  /**
-   * Get original title from prepared url, prepare html for field "original
-   * title" and replace placeholder with that html.
-   *
-   * @param placeholder
-   *   DOM element of placeholder to replace.
-   * @param url
-   *   Url for AJAX request.
-   */
-  function ajaxReplaceOriginalTitlePlaceholder(placeholder, url) {
-    const request = new XMLHttpRequest();
-    request.open("GET", url);
-    request.onload = function () {
-      if (this.status >= 200 && this.status < 400) {
-        const title = JSON.parse(this.response);
+      block.querySelectorAll('[data-episode-rating]').forEach(element => {
+        const rating = ratings[element.dataset.episodeRating];
 
-        if (typeof title === 'string') {
-          placeholder.replaceWith(buildOriginalTitleFieldHtml(title));
+        if (rating !== undefined) {
+          element.replaceWith(buildImdbRatingFieldHtml(rating || '–'));
         }
+      });
+
+      if (next === null || next <= offset) {
+        return;
       }
-    };
-    request.send();
+
+      offset = next;
+    }
   }
 
   /**
@@ -291,13 +206,4 @@
     return tmdbField;
   }
 
-  /**
-   * Helper function: Check is the string can be a number.
-   *
-   * @param n
-   *   String to check
-   * @return boolean
-   *   String is a number.
-   */
-  const isNumeric = n => !isNaN(parseFloat(n)) && isFinite(n);
-})(Drupal);
+})(Drupal, once);

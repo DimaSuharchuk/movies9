@@ -9,6 +9,7 @@ tmdb_field_post_update:
     js/tmdb-field-post-update.js: { }
   dependencies:
     - core/drupal
+    - core/once
 
 guest_stars:
   version: 1.0
@@ -35,4 +36,11 @@ series_runtime:
     js/series-runtime.js: { }
   dependencies:
     - core/drupal
+    - core/once
+
+initial_season:
+  js:
+    js/initial-season.js: { }
+  dependencies:
+    - core/drupal.ajax
     - core/once

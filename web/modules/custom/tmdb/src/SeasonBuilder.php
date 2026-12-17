@@ -23,7 +23,7 @@ class SeasonBuilder {
     private readonly TmdbApiAdapter $adapter,
     private readonly DateHelper $date_helper,
     private readonly TimeHelper $time_helper,
-    private readonly TmdbFieldLazyBuilder $tmdb_lazy,
+    private readonly SeasonMetadata $metadata,
     private readonly Avatar $person_avatar,
   ) {
   }
@@ -54,14 +54,22 @@ class SeasonBuilder {
     }
 
     $minutes = SeriesRuntime::seasonMinutes($season['episodes']);
+    $metadata = $this->metadata->load($tmdb_id, $season_number, $lang, $season['episodes']);
+    $rating = $this->rating($metadata, 'season');
+
+    if ($metadata['next'] !== NULL) {
+      // The outer page URL can use a different language from this AJAX tab.
+      $rating['#attributes']['data-season-metadata'] = "$lang->value/{$node->id()}/$season_number";
+      $rating['#attached']['library'][] = 'tmdb/tmdb_field_post_update';
+    }
 
     return [
       '#theme' => 'season',
       '#tabs' => $this->buildTabs($node->id(), $seasons_count, $season_number),
       '#poster_path' => $season['poster_path'],
-      '#original_title' => $lang !== Language::en ? $this->tmdb_lazy->generateSeasonOriginalTitlePlaceholder($tmdb_id, $season_number) : NULL,
+      '#original_title' => $this->originalTitle($metadata, 'season', $lang),
       '#title' => $season['title'],
-      '#imdb_rating' => $this->tmdb_lazy->generateSeasonImdbRatingPlaceholder($tmdb_id, $season_number),
+      '#imdb_rating' => $rating,
       '#episodes_count' => [
         '#theme' => 'field_with_label',
         '#label' => $this->t('number of episodes', [], ['context' => 'Field label']),
@@ -73,7 +81,7 @@ class SeasonBuilder {
         '#content' => $this->time_helper->formatTimeFromMinutes($minutes),
       ] : NULL,
       '#overview' => $season['overview'],
-      '#episodes' => $this->buildEpisodes($tmdb_id, $season_number, $season['episodes'], $lang),
+      '#episodes' => $this->buildEpisodes($season['episodes'], $metadata, $lang),
     ];
   }
 
@@ -133,22 +141,54 @@ class SeasonBuilder {
     ];
   }
 
-  /**
-   * Build episodes' list.
-   *
-   * @param int $tv_tmdb_id
-   * @param int $season_number
-   * @param array $episodes_list
-   *   List of episodes from TMDb API.
-   * @param Language $lang
-   *
-   * @return array
-   */
-  private function buildEpisodes(int $tv_tmdb_id, int $season_number, array $episodes_list, Language $lang): array {
+  private function rating(array $metadata, int|string $key): array {
+    if (!isset($metadata['ratings'][$key])) {
+      return [
+        '#type' => 'container',
+        '#attributes' => ['data-episode-rating' => $key],
+        'pending' => [
+          '#theme' => 'field_with_label',
+          '#label' => 'imdb',
+          '#content' => '…',
+        ],
+      ];
+    }
+
+    return [
+      '#theme' => 'field_with_label',
+      '#label' => 'imdb',
+      '#content' => $metadata['ratings'][$key] ?: '–',
+    ];
+  }
+
+  private function originalTitle(array $metadata, int|string $key, Language $lang): ?array {
+    if ($lang === Language::en) {
+      return NULL;
+    }
+
+    if (!$metadata['titles']) {
+      return [
+        '#type' => 'container',
+        '#attributes' => ['data-episode-title' => $key],
+      ];
+    }
+
+    if (empty($metadata['titles'][$key])) {
+      return NULL;
+    }
+
+    return [
+      '#theme' => 'tmdb_field',
+      '#content' => ['#plain_text' => $metadata['titles'][$key]],
+      '#css_class' => 'original_title',
+    ];
+  }
+
+  private function buildEpisodes(array $list, array $metadata, Language $lang): array {
     $episodes = [];
 
-    foreach ($episodes_list as $episode) {
-      $episodes[] = $this->buildEpisode($tv_tmdb_id, $season_number, $episode, $lang);
+    foreach ($list as $episode) {
+      $episodes[] = $this->buildEpisode($episode, $metadata, $lang);
     }
 
     return [
@@ -157,18 +197,7 @@ class SeasonBuilder {
     ];
   }
 
-  /**
-   * Build themed episode.
-   *
-   * @param int $tv_tmdb_id
-   * @param int $season_number
-   * @param array $episode
-   *   Fields data from TMDb API.
-   * @param Language $lang
-   *
-   * @return array
-   */
-  private function buildEpisode(int $tv_tmdb_id, int $season_number, array $episode, Language $lang): array {
+  private function buildEpisode(array $episode, array $metadata, Language $lang): array {
     // Prepare guest stars.
     $stars = [];
 
@@ -203,11 +232,7 @@ class SeasonBuilder {
     return [
       '#theme' => 'episode',
       '#still_path' => $episode['still_path'],
-      '#original_title' => $lang !== Language::en ? $this->tmdb_lazy->generateEpisodeOriginalTitlePlaceholder(
-        $tv_tmdb_id,
-        $season_number,
-        $episode['episode_number']
-      ) : NULL,
+      '#original_title' => $this->originalTitle($metadata, $episode['episode_number'], $lang),
       '#title' => $episode['name'],
       '#episode_number' => $this->t('episode @i', ['@i' => $episode['episode_number']]),
       '#air_date' => $this->date_helper->dateStringToReleaseDateFormat($episode['air_date']),
@@ -216,11 +241,7 @@ class SeasonBuilder {
         '#label' => $this->t('episode runtime', [], ['context' => 'Field label']),
         '#content' => $this->time_helper->formatTimeFromMinutes($episode['runtime']),
       ] : NULL,
-      '#imdb_rating' => $this->tmdb_lazy->generateEpisodeImdbRatingPlaceholder(
-        $tv_tmdb_id,
-        $season_number,
-        $episode['episode_number']
-      ),
+      '#imdb_rating' => $this->rating($metadata, $episode['episode_number']),
       '#overview' => $episode['overview'],
       '#guest_stars' => $stars_wrapper,
     ];

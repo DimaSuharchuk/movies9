@@ -951,16 +951,16 @@
         },
         {
             "name": "dimasuharchuk/country-access-filter",
-            "version": "v3.0.1",
+            "version": "v3.0.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/DimaSuharchuk/Country-Access-Filter.git",
-                "reference": "2c3b6b738a3e5c8023a2db9e20b960715f7f8391"
+                "reference": "3c515578c39c9b4f18e4fe61e828168923335374"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/DimaSuharchuk/Country-Access-Filter/zipball/2c3b6b738a3e5c8023a2db9e20b960715f7f8391",
-                "reference": "2c3b6b738a3e5c8023a2db9e20b960715f7f8391",
+                "url": "https://api.github.com/repos/DimaSuharchuk/Country-Access-Filter/zipball/3c515578c39c9b4f18e4fe61e828168923335374",
+                "reference": "3c515578c39c9b4f18e4fe61e828168923335374",
                 "shasum": ""
             },
             "require": {
@@ -982,10 +982,10 @@
             ],
             "description": "A custom Drupal module for country-based access filtering.",
             "support": {
-                "source": "https://github.com/DimaSuharchuk/Country-Access-Filter/tree/v3.0.1",
+                "source": "https://github.com/DimaSuharchuk/Country-Access-Filter/tree/v3.0.2",
                 "issues": "https://github.com/DimaSuharchuk/Country-Access-Filter/issues"
             },
-            "time": "2026-12-15T23:43:26+00:00"
+            "time": "2026-12-17T18:23:09+00:00"
         },
         {
             "name": "dimasuharchuk/micro-toolbar",
@@ -1453,36 +1453,6 @@
             },
             "time": "2026-12-16T17:12:38+00:00",
             "published-time": "2026-12-16T18:02:53+00:00"
-        },
-        {
-            "name": "drupal/nouislider_js",
-            "version": "15.8.1",
-            "source": {
-                "type": "git",
-                "url": "https://git.drupalcode.org/project/nouislider_js.git",
-                "reference": "b5610d5842784581e4c766cd1c3852ca0b355ed5"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://git.drupalcode.org/api/v4/projects/project%2Fnouislider_js/repository/archive.zip?sha=b5610d5842784581e4c766cd1c3852ca0b355ed5",
-                "reference": "b5610d5842784581e4c766cd1c3852ca0b355ed5",
-                "shasum": ""
-            },
-            "type": "drupal-library",
-            "extra": {
-                "installer-name": "nouislider"
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT License"
-            ],
-            "description": "Mirror of the noUiSlider javascript library tagged as a Drupal library.",
-            "homepage": "https://github.com/leongersen/noUiSlider",
-            "support": {
-                "source": "https://git.drupalcode.org/project/nouislider_js/-/tree/15.8.0"
-            },
-            "time": "2025-01-03T10:53:20+00:00",
-            "published-time": "2025-01-03T10:00:25+00:00"
         },
         {
             "name": "drush/drush",

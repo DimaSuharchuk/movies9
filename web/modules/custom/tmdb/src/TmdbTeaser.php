@@ -4,7 +4,6 @@ namespace Drupal\tmdb;
 
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Cache\Cache;
-use Drupal\Core\Security\TrustedCallbackInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
 use Drupal\imdb\ImdbRating;
@@ -14,7 +13,7 @@ use Drupal\tmdb\enum\TmdbLocalStorageType;
 use Drupal\tmdb\storage\MovieTeaserStorage;
 use Drupal\tmdb\storage\TvTeaserStorage;
 
-class TmdbTeaser implements TrustedCallbackInterface {
+class TmdbTeaser {
 
   use StringTranslationTrait;
 
@@ -99,7 +98,7 @@ class TmdbTeaser implements TrustedCallbackInterface {
   }
 
   /**
-   * Return a single cacheable list for the existing item wrappers.
+   * Render the list once and pass its cache dependencies to the parent page.
    *
    * @param int[] $ids
    *   TMDb IDs in display order.
@@ -109,50 +108,31 @@ class TmdbTeaser implements TrustedCallbackInterface {
       return [];
     }
 
-    $list_key = hash('xxh128', implode(',', $ids));
-
-    return [[
-      '#theme' => 'tmdb_teasers',
-      '#pre_render' => [[$this, 'prepareList']],
-      '#ids' => $ids,
-      '#bundle' => $bundle,
-      '#language' => $lang,
-      '#cache' => [
-        'keys' => ['tmdb', 'list', $bundle->value, $lang->value, $list_key],
-        'contexts' => ['languages'],
-        'tags' => ['imdb:ratings'],
-      ],
-    ]];
-  }
-
-  public static function trustedCallbacks(): array {
-    return ['prepareList'];
-  }
-
-  /**
-   * Resolve the complete list only after a render cache miss.
-   */
-  public function prepareList(array $build): array {
-    $name = $build['#bundle']->value;
-    $ids = $build['#ids'];
-    $cards = $this->cards([$name => $ids], $build['#language']);
+    $name = $bundle->value;
+    $cards = $this->cards([$name => $ids], $lang);
+    $tags = ['imdb:ratings'];
     $max_age = Cache::PERMANENT;
     $items = [];
 
     foreach ($ids as $id) {
       $card = $cards[$name][$id] ?? NULL;
+      $tags[] = $card['tag'] ?? "tmdb_{$name}_teaser:$id";
       $max_age = Cache::mergeMaxAges($max_age, $card['ttl'] ?? self::RETRY_AFTER);
-      $build['#cache']['tags'][] = "tmdb_{$name}_teaser:$id";
 
       if ($card) {
         $items[] = $card['item'];
       }
     }
 
-    $build['#items'] = $items;
-    $build['#cache']['max-age'] = $max_age;
-
-    return $build;
+    return [[
+      '#theme' => 'tmdb_teasers',
+      '#items' => $items,
+      '#cache' => [
+        'contexts' => ['languages'],
+        'tags' => $tags,
+        'max-age' => $max_age,
+      ],
+    ]];
   }
 
   /**

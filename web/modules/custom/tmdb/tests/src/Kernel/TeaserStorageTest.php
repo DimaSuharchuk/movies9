@@ -287,8 +287,11 @@ final class TeaserStorageTest extends KernelTestBase {
       ->condition('tmdb_id', 2)
       ->execute();
 
-    $list = $builder->buildTmdbTeasers([2, 1], NodeBundle::movie, Language::uk);
-    $build = $builder->prepareList($list[0]);
+    [$build] = $builder->buildTmdbTeasers([2, 1], NodeBundle::movie, Language::uk);
+
+    $this->assertArrayNotHasKey('keys', $build['#cache']);
+    $this->assertContains('imdb:ratings', $build['#cache']['tags']);
+    $this->assertContains($movies->cacheTag(1), $build['#cache']['tags']);
 
     $this->assertSame([2, 1], array_column($build['#items'], 'tmdb_id'));
     $this->assertSame('Другий', $build['#items'][0]['title']);

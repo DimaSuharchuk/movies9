@@ -1,8 +1,7 @@
-# Person routing definition
-person.settings_tab:
-  route_name: person.settings
-  title: 'Settings'
-  base_route: person.settings
+entity.person.collection:
+  route_name: entity.person.collection
+  title: 'List'
+  base_route: entity.person.collection
 
 entity.person.canonical:
   route_name: entity.person.canonical
@@ -17,5 +16,5 @@ entity.person.edit_form:
 entity.person.delete_form:
   route_name: entity.person.delete_form
   base_route: entity.person.canonical
-  title: Delete
+  title: 'Delete'
   weight: 10

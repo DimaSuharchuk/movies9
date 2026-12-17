@@ -12,42 +12,33 @@ use Drupal\Core\Session\AccountInterface;
  *
  * @see \Drupal\person\Entity\PersonEntity.
  */
-class PersonEntityAccessControlHandler extends EntityAccessControlHandler {
+final class PersonEntityAccessControlHandler extends EntityAccessControlHandler {
 
   /**
    * {@inheritdoc}
    */
-  protected function checkAccess(EntityInterface $entity, $operation, AccountInterface $account) {
-    /** @var \Drupal\person\Entity\PersonEntityInterface $entity */
+  protected function checkAccess(EntityInterface $entity, $operation, AccountInterface $account): AccessResult {
+    $permission = match ($operation) {
+      'view' => $entity->isPublished()
+        ? 'view published person entities'
+        : 'view unpublished person entities',
+      'update' => 'edit person entities',
+      'delete' => 'delete person entities',
+      default => NULL,
+    };
 
-    switch ($operation) {
-      case 'view':
-        $permission = 'view published person entities';
-        if (!$entity->isPublished()) {
-          $permission = 'view unpublished person entities';
-        }
-        break;
-
-      case 'update':
-        $permission = 'edit person entities';
-        break;
-
-      case 'delete':
-        $permission = 'delete person entities';
-        break;
-
-      default:
-        // Unknown operation, no opinion.
-        return AccessResult::neutral();
+    if (!$permission) {
+      return AccessResult::neutral();
     }
 
-    return AccessResult::allowedIfHasPermission($account, $permission);
+    return AccessResult::allowedIfHasPermission($account, $permission)
+      ->addCacheableDependency($entity);
   }
 
   /**
    * {@inheritdoc}
    */
-  protected function checkCreateAccess(AccountInterface $account, array $context, $entity_bundle = NULL) {
+  protected function checkCreateAccess(AccountInterface $account, array $context, $entity_bundle = NULL): AccessResult {
     return AccessResult::allowedIfHasPermission($account, 'add person entities');
   }
 

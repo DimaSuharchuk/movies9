@@ -1,3 +1,9 @@
 services:
   person.avatar:
     class: Drupal\person\Avatar
+
+  Drupal\person\Hook\PersonMetaTagHooks:
+    arguments:
+      - '@current_route_match'
+      - '@language_manager'
+      - '@?tmdb.adapter'

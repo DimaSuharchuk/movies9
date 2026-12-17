@@ -3,7 +3,7 @@ add person entities:
 
 administer person entities:
   title: 'Administer Person entities'
-  description: 'Allow to access the administration form to configure Person entities.'
+  description: 'Manage the list of TMDb profiles and their settings.'
   restrict access: true
 
 delete person entities:

@@ -3,4 +3,5 @@ avatar-full-popup:
     js/avatar-full-popup.js: { }
   dependencies:
     - core/drupal
+    - core/once
     - movies/custom-colorbox

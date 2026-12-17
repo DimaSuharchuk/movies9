@@ -12,4 +12,6 @@ use Drupal\Core\Entity\EntityPublishedInterface;
  */
 interface PersonEntityInterface extends ContentEntityInterface, EntityPublishedInterface {
 
+  public function getTmdbId(): int;
+
 }

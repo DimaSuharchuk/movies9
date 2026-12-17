@@ -1,14 +1,6 @@
-# Person menu items definition
 entity.person.collection:
-  title: 'Person list'
+  title: 'TMDb people'
   route_name: entity.person.collection
-  description: 'List Person entities'
+  description: 'Manage TMDb profiles and their fields.'
   parent: system.admin_structure
   weight: 100
-
-person.admin.structure.settings:
-  title: 'Person settings'
-  description: 'Configure Person entities'
-  route_name: person.settings
-  parent: system.admin_structure
-  weight: 99

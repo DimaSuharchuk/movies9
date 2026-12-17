@@ -2,6 +2,7 @@
 
 namespace Drupal\tmdb\builder;
 
+use Drupal\Core\Htmx\Htmx;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
 use Drupal\mvs\Constant;
@@ -22,7 +23,7 @@ final class PersonTabsBuilder {
 
   public function links(int $id, bool $gallery): array {
     $links = [
-      '#attached' => ['library' => ['core/drupal.ajax', 'tmdb/extra-tabs']],
+      '#attached' => ['library' => ['tmdb/extra-tabs']],
       'filmography' => $this->link($id, 'filmography', 'Filmography'),
     ];
 
@@ -34,15 +35,21 @@ final class PersonTabsBuilder {
   }
 
   private function link(int $id, string $tab, string $title): array {
-    return [
+    $url = Url::fromRoute('person.tab', ['tmdb_id' => $id, 'tab' => $tab]);
+    $link = [
       '#type' => 'link',
       '#title' => $this->t($title, [], ['context' => 'Extra tabs']),
-      '#url' => Url::fromRoute('mvs.person_tabs_ajax_handler', [
-        'person_id' => $id,
-        'tab' => $tab,
-      ]),
-      '#attributes' => ['class' => ['use-ajax']],
+      '#url' => $url,
     ];
+
+    (new Htmx())
+      ->get($url)
+      ->onlyMainContent()
+      ->target('#person-tab')
+      ->swap('innerHTML')
+      ->applyTo($link);
+
+    return $link;
   }
 
   public function build(string $tab, array $data, Language $lang): array {
@@ -52,12 +59,9 @@ final class PersonTabsBuilder {
     };
 
     return [
-      '#theme' => 'replaceable_field',
-      '#content' => [
-        '#theme' => 'tmdb_field',
-        '#css_class' => $tab,
-        '#content' => $content,
-      ],
+      '#theme' => 'tmdb_field',
+      '#css_class' => $tab,
+      '#content' => $content,
     ];
   }
 

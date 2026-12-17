@@ -1,6 +1,6 @@
-name: Person content entity
+name: Person
 type: module
-description: Defines Drupal content entity for persons from TMDb.
+description: Displays TMDb profiles, filmographies and galleries.
 core_version_requirement: ^12
 package: Custom
 dependencies:

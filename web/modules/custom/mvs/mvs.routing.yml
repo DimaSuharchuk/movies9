@@ -22,6 +22,7 @@ mvs.tmdb_node_redirect:
     _title: 'Redirect to real node'
     _controller: '\Drupal\mvs\Controller\NodeController::redirect'
   requirements:
+    bundle: 'movie|tv'
     _permission: 'access content'
 mvs.random:
   path: '/random'
@@ -66,26 +67,6 @@ mvs.node_original_title_field:
     _title: 'Node original title'
     _controller: '\Drupal\mvs\Controller\NodeController::nodeOriginalTitle'
   requirements:
-    _permission: 'access content'
-
-#
-# Person handlers.
-#
-mvs.tmdb_person_redirect:
-  path: '/redirect-handler/person/{tmdb_id}'
-  defaults:
-    _title: 'Redirect to person entity view page'
-    _controller: '\Drupal\mvs\Controller\PersonController::redirect'
-  requirements:
-    _permission: 'access content'
-mvs.person_tabs_ajax_handler:
-  path: '/person/{person_id}/{tab}'
-  defaults:
-    _title: 'Tab with filmography'
-    _controller: '\Drupal\mvs\Controller\PersonController::personTabsAjaxHandler'
-  requirements:
-    person_id: '\d+'
-    tab: 'filmography|gallery'
     _permission: 'access content'
 
 mvs.catalog.home:

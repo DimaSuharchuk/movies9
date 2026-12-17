@@ -1,6 +1,0 @@
-entity.person.collection:
-  title: 'TMDb people'
-  route_name: entity.person.collection
-  description: 'Manage TMDb profiles and their fields.'
-  parent: system.admin_structure
-  weight: 100

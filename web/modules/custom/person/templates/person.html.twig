@@ -1,3 +1,7 @@
-<div class="person">
-  {{ content }}
-</div>
+<article{{ attributes }}>
+  {{ avatar }}
+  {{ tabs }}
+  <h1>{{ profile.title }}</h1>
+  {{ profile.biography }}
+  <div id="person-tab">{{ initial_tab }}</div>
+</article>

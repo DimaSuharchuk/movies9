@@ -7,7 +7,6 @@ use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\mvs\DateHelper;
 use Drupal\mvs\enum\Language;
 use Drupal\person\Avatar;
-use Drupal\person\Entity\PersonEntity;
 use Drupal\tmdb\dto\MediaProperty;
 use Drupal\tmdb\enum\TmdbImageFormat;
 use Drupal\tmdb\TmdbApiAdapter;
@@ -23,48 +22,25 @@ final class PersonPageBuilder {
     private readonly Avatar $avatar,
   ) {}
 
-  public function build(array &$build, PersonEntity $person): void {
-    $id = (int) $person->tmdb_id->value;
-    $lang = Language::from($person->language()->getId());
-    $local = $this->adapter->getPerson($id, $lang) ?? [];
-    $english = $lang === Language::en ? $local : ($this->adapter->getPerson($id, Language::en) ?? []);
+  public function build(int $tmdb_id, array $local, Language $lang): array {
+    $english = $lang === Language::en
+      ? $local
+      : $this->adapter->getPerson($tmdb_id, Language::en);
+    $original = $english['name'] ?? NULL;
 
-    $original = NULL;
-
-    if ($lang !== Language::en && $person->hasTranslation('en')) {
-      $original = $person->getTranslation('en')->label();
-    }
-
-    $build['#profile'] = [
-      'title' => $person->label(),
-      'original' => $original,
-      'biography' => $local['biography'] ?? NULL,
-      'properties' => $this->properties($english),
+    return [
+      '#theme' => 'person',
+      '#title' => $local['name'],
+      '#profile' => [
+        'title' => $local['name'],
+        'original' => $original !== $local['name'] ? $original : NULL,
+        'biography' => $local['biography'] ?? NULL,
+        'properties' => $this->properties($english ?: $local),
+      ],
+      '#avatar' => $this->avatar->build($local, TmdbImageFormat::w400),
+      '#tabs' => $this->tabs->links($tmdb_id, !empty($english['images'])),
+      '#initial_tab' => $this->tabs->build('filmography', $local, $lang),
     ];
-    $build['tabs'] = $this->tabs->links($person->id(), !empty($english['images']));
-    $build['initial_tab'] = $this->tabs->build('filmography', $local, $lang);
-
-    if (!isset($build['field_avatar'][0]) && $english) {
-      $build['field_avatar'] = [
-        '#theme' => 'field',
-        '#view_mode' => 'full',
-        '#field_name' => 'field_avatar',
-        '#field_type' => 'tmdb_image',
-        '#entity_type' => 'person',
-        '#bundle' => 'person',
-        '#title' => 'Avatar',
-        '#label_display' => 'hidden',
-        '#is_multiple' => FALSE,
-        0 => $this->avatar->build($english, TmdbImageFormat::w400),
-      ];
-    }
-  }
-
-  public function tab(PersonEntity $person, string $tab, Language $lang): array {
-    $source = $tab === 'gallery' ? Language::en : $lang;
-    $data = $this->adapter->getPerson($person->tmdb_id->value, $source) ?? [];
-
-    return $this->tabs->build($tab, $data, $lang);
   }
 
   private function properties(array $data): array {

@@ -6,6 +6,5 @@ enum EntityType: string {
 
   case node = 'node';
   case term = 'taxonomy_term';
-  case person = 'person';
 
 }

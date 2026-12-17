@@ -58,6 +58,10 @@ function mvs_page_attachments(array &$attachments): void {
   $current = $language_manager->getCurrentLanguage(LanguageInterface::TYPE_CONTENT)->getId();
 
   switch ($route) {
+    case 'person.page':
+    case 'person.tab':
+      break;
+
     case 'entity.node.canonical':
       /** @var \Drupal\node\Entity\Node $node */
       $node = Drupal::routeMatch()->getParameter('node');

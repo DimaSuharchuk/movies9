@@ -15,7 +15,6 @@ use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\mvs\enum\TermBundle;
 use Drupal\node\Entity\Node;
-use Drupal\person\Entity\PersonEntity;
 use Drupal\taxonomy\Entity\Term;
 use Drupal\tmdb\dto\MovieTeaser;
 use Drupal\tmdb\dto\TvTeaser;
@@ -86,44 +85,6 @@ readonly class EntityCreator {
     }
 
     return $node;
-  }
-
-  /**
-   * Save Person content entity in DB.
-   *
-   * @param Language $lang
-   * @param int $tmdb_id
-   *   Person ID from TMDb.
-   * @param string $full_name
-   *   Person full name.
-   * @param string|null $avatar
-   *   Person avatar in TMDb API format. See TmdbImageItem.
-   *
-   * @return PersonEntity|null
-   */
-  public function createPerson(Language $lang, int $tmdb_id, string $full_name, ?string $avatar = NULL): ?PersonEntity {
-    if ($tmdb_id < 1) {
-      throw new TmdbIdException('TMDb ID should be greater than zero.');
-    }
-    if (!$full_name) {
-      throw new EmptyValueException('Person full name cannot be empty.');
-    }
-
-    /** @var PersonEntity $person */
-    $person = $this->createEntity(
-      EntityType::person,
-      $lang,
-      NULL,
-      [
-        'tmdb_id' => $tmdb_id,
-        'name' => $full_name,
-      ],
-      ['field_avatar' => $avatar],
-      'tmdb_id',
-      $tmdb_id,
-    );
-
-    return $person;
   }
 
   /**

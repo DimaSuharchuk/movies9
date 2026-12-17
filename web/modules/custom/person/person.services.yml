@@ -2,7 +2,7 @@ services:
   person.avatar:
     class: Drupal\person\Avatar
 
-  Drupal\person\Hook\PersonMetaTagHooks:
+  Drupal\person\Hook\MetaTag:
     arguments:
       - '@current_route_match'
       - '@language_manager'

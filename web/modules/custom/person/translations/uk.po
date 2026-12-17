@@ -90,9 +90,3 @@ msgstr "Освітлення"
 # Other strings.
 msgid "Click to enlarge the image"
 msgstr "Натисніть, щоб збільшити зображення"
-
-msgid "TMDb people"
-msgstr "Персони TMDb"
-
-msgid "Manage TMDb profiles and their fields."
-msgstr "Керування профілями TMDb та їхніми полями."

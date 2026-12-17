@@ -6,12 +6,13 @@ use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Url;
 use Drupal\mvs\Constant;
 use Drupal\mvs\enum\Language;
 use Drupal\tmdb\TmdbApiAdapter;
 use Drupal\tmdb\enum\TmdbImageFormat;
 
-final readonly class PersonMetaTagHooks {
+final readonly class MetaTag {
 
   public function __construct(
     private RouteMatchInterface $routeMatch,
@@ -22,21 +23,25 @@ final readonly class PersonMetaTagHooks {
   #[Hook('page_attachments')]
   public function pageAttachments(array &$attachments): void {
     if (
-      $this->routeMatch->getRouteName() !== 'entity.person.canonical'
+      $this->routeMatch->getRouteName() !== 'person.page'
       || !$this->adapter
     ) {
       return;
     }
 
-    $entity = $this->routeMatch->getParameter('person');
+    $id = (int) $this->routeMatch->getParameter('tmdb_id');
     $language = $this->languageManager
       ->getCurrentLanguage(LanguageInterface::TYPE_CONTENT);
     $person = $this->adapter->getPerson(
-      $entity->getTmdbId(),
+      $id,
       Language::from($language->getId()),
     );
 
-    mvs_attach_meta_tag($attachments, 'title', $person['name'] ?? $entity->label());
+    if (!$person) {
+      return;
+    }
+
+    mvs_attach_meta_tag($attachments, 'title', $person['name']);
     mvs_attach_meta_tag($attachments, 'type', 'profile');
 
     $gender = match ($person['gender'] ?? NULL) {
@@ -54,7 +59,9 @@ final readonly class PersonMetaTagHooks {
       mvs_attach_meta_tag($attachments, 'image', $image);
     }
 
-    $url = $entity->toUrl()->setAbsolute()->toString();
+    $url = Url::fromRoute('person.page', ['tmdb_id' => $id])
+      ->setAbsolute()
+      ->toString();
     mvs_attach_meta_tag($attachments, 'url', $url);
 
     if (!empty($person['biography'])) {

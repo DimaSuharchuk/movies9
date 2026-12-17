@@ -3,12 +3,10 @@
 namespace Drupal\mvs;
 
 use Drupal\Core\Lock\LockBackendInterface;
-use Drupal\imdb\exception\ImdbException;
 use Drupal\mvs\enum\EntityBundle;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\tmdb\TmdbApiAdapter;
-use TypeError;
 
 readonly class EntityHelper {
 
@@ -76,66 +74,6 @@ readonly class EntityHelper {
       ->byTmdbId($tmdb_id)
       ->reduce()
       ->execute() ?: NULL;
-  }
-
-  /**
-   * Create "Person" content entity in all languages if it doesn't exist.
-   *
-   * @param int $tmdb_id
-   *   Person TMDb ID.
-   *
-   * @return int|null
-   *   Drupal's entity ID.
-   */
-  public function preparePerson(int $tmdb_id): ?int {
-    if (!$person_id = $this->finder->findPersons()
-      ->addCondition('tmdb_id', $tmdb_id)
-      ->reduce()
-      ->execute()) {
-      $all_languages = Language::cases();
-
-      // Fetch data for every language from TMDb API first.
-      // This is very important to do because this code will only work once for
-      // one entity. And if the creation is interrupted due to some failure in
-      // getting data for some language, the node will be broken forever.
-      $person_data = [];
-      foreach ($all_languages as $lang) {
-        // Fetch data from TMDb API.
-        $person_data[$lang->name] = $this->adapter->getPerson($tmdb_id, $lang);
-      }
-
-      // Check if all data is received.
-      if (count(array_filter($person_data)) === count($all_languages)) {
-        $person = NULL;
-
-        // Create Person for every language.
-        foreach ($all_languages as $lang) {
-          $lang_code = $lang->name;
-
-          try {
-            $person = $this->creator->createPerson(
-              $lang,
-              $tmdb_id,
-              $person_data[$lang_code]['name'],
-              $person_data[$lang_code]['profile_path'],
-            );
-          }
-          catch (ImdbException|TypeError) {
-            // This means that only part of the necessary data comes from the
-            // TMDb API. Therefore, such node cannot be saved.
-            return NULL;
-          }
-        }
-
-        // Get Person ID from any (last) translation.
-        $person_id = $person?->id();
-      }
-      else {
-        $person_id = NULL;
-      }
-    }
-
-    return $person_id;
   }
 
 }

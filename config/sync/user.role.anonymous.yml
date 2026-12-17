@@ -3,7 +3,6 @@ langcode: uk
 status: true
 dependencies:
   module:
-    - person
     - system
 _core:
   default_config_hash: j5zLMOdJBqC0bMvSdth5UebkprJB8g_2FXHqhfpJzow
@@ -13,4 +12,3 @@ weight: 0
 is_admin: false
 permissions:
   - 'access content'
-  - 'view published person entities'

@@ -1,0 +1,18 @@
+person.page:
+  path: '/person/{tmdb_id}'
+  defaults:
+    _controller: '\Drupal\person\Controller\PersonController::page'
+  requirements:
+    tmdb_id: '[1-9][0-9]{0,8}'
+    _permission: 'access content'
+  methods: [GET]
+
+person.tab:
+  path: '/person/{tmdb_id}/{tab}'
+  defaults:
+    _controller: '\Drupal\person\Controller\PersonController::tab'
+  requirements:
+    tmdb_id: '[1-9][0-9]{0,8}'
+    tab: 'filmography|gallery'
+    _permission: 'access content'
+  methods: [GET]

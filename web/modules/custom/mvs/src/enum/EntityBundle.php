@@ -12,7 +12,5 @@ enum EntityBundle: string {
   case tv = 'tv';
   // Term vocabulary IDs:
   case genre = 'genre';
-  // Person bundle.
-  case person = 'person';
 
 }

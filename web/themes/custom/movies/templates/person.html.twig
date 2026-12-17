@@ -1,1 +1,33 @@
-{{ content }}
+<article{{ attributes.addClass('node', 'person-full') }}>
+  <section class="bg-white">
+    <div class="container">
+
+      <div class="node-wrapper">
+        <div class="poster-wrapper">
+          <div class="field field-avatar">{{ avatar }}</div>
+        </div>
+
+        <div class="content-wrapper">
+          <div class="field field-tabs">{{ tabs }}</div>
+
+          {% if profile.original %}
+            <div class="field field-original-title">{{ profile.original }}</div>
+          {% endif %}
+
+          <div class="field field-title">{{ profile.title }}</div>
+
+          {{ include('@movies/media-properties.html.twig', {properties: profile.properties}, false) }}
+
+          {% if profile.biography %}
+            <div class="field field-biography">{{ profile.biography }}</div>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="bg-light-gray">
+    <div id="person-tab">{{ initial_tab }}</div>
+  </section>
+</article>

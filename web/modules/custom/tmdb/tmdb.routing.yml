@@ -20,3 +20,16 @@ tmdb.teaser_metadata:
   requirements:
     _permission: 'access content'
   methods: [POST]
+
+tmdb.series_runtime:
+  path: '/field/series-runtime/{node}'
+  defaults:
+    _controller: '\Drupal\tmdb\Controller\SeriesRuntimeController::load'
+  requirements:
+    _entity_access: 'node.view'
+    node: '\d+'
+  options:
+    parameters:
+      node:
+        type: entity:node
+  methods: [POST]

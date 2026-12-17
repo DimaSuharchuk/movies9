@@ -53,7 +53,7 @@ class SeasonBuilder {
       return [];
     }
 
-    $season_runtime = $this->calculateSeasonRuntime($season['episodes']);
+    $minutes = SeriesRuntime::seasonMinutes($season['episodes']);
 
     return [
       '#theme' => 'season',
@@ -67,10 +67,10 @@ class SeasonBuilder {
         '#label' => $this->t('number of episodes', [], ['context' => 'Field label']),
         '#content' => count($season['episodes']),
       ],
-      '#runtime' => $season_runtime ? [
+      '#runtime' => $minutes ? [
         '#theme' => 'field_with_label',
         '#label' => $this->t('season runtime', [], ['context' => 'Field label']),
-        '#content' => $season_runtime,
+        '#content' => $this->time_helper->formatTimeFromMinutes($minutes),
       ] : NULL,
       '#overview' => $season['overview'],
       '#episodes' => $this->buildEpisodes($tmdb_id, $season_number, $season['episodes'], $lang),
@@ -224,30 +224,6 @@ class SeasonBuilder {
       '#overview' => $episode['overview'],
       '#guest_stars' => $stars_wrapper,
     ];
-  }
-
-  /**
-   * Calculates the total runtime of a season based on the runtime of its
-   * episodes.
-   *
-   * @param mixed $episodes
-   *   An array of episodes, where each episode contains a 'runtime' key with
-   *   the duration in minutes.
-   * @param bool $raw
-   *   If TRUE, return the total runtime in minutes. If FALSE, format the
-   *   runtime as a string.
-   *
-   * @return int|string|null
-   *   The total runtime in minutes as an integer (if $raw is TRUE), a
-   *   formatted string (if $raw is FALSE), or NULL if no runtime data is
-   *   available.
-   */
-  public function calculateSeasonRuntime(mixed $episodes, bool $raw = FALSE): int|string|null {
-    if (!$minutes = array_sum(array_column($episodes, 'runtime'))) {
-      return NULL;
-    }
-
-    return $raw ? $minutes : $this->time_helper->formatTimeFromMinutes($minutes);
   }
 
 }

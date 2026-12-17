@@ -3,12 +3,12 @@
 namespace Drupal\tmdb\Plugin\ExtraField\Display;
 
 use Drupal\Core\Entity\ContentEntityInterface;
+use Drupal\Core\Url;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\mvs\TimeHelper;
 use Drupal\tmdb\Plugin\ExtraTmdbFieldDisplayBase;
-use Drupal\tmdb\SeasonBuilder;
-use Drupal\tmdb\TmdbApiAdapter;
+use Drupal\tmdb\SeriesRuntime;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -21,49 +21,59 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 class TvRuntime extends ExtraTmdbFieldDisplayBase {
 
-  protected ?TmdbApiAdapter $adapter;
+  private SeriesRuntime $runtime;
 
-  protected ?SeasonBuilder $seasonBuilder;
+  private TimeHelper $formatter;
 
-  protected ?TimeHelper $timeHelper;
-
-  /**
-   * {@inheritDoc}
-   */
-  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition) {
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): TvRuntime {
     $instance = parent::create($container, $configuration, $plugin_id, $plugin_definition);
 
-    $instance->adapter = $container->get('tmdb.adapter');
-    $instance->seasonBuilder = $container->get('tmdb.season_builder');
-    $instance->timeHelper = $container->get('time_helper');
+    $instance->runtime = $container->get('tmdb.series_runtime');
+    $instance->formatter = $container->get('time_helper');
 
     return $instance;
   }
 
-  /**
-   * {@inheritDoc}
-   */
   public function build(ContentEntityInterface $entity): array {
-    $build = [];
-    $runtime = 0;
-    $tmdb_id = $entity->{'field_tmdb_id'}->value;
+    $id = (int) $entity->{'field_tmdb_id'}->value;
     $lang = Language::from($entity->language()->getId());
-    $seasons_count = $this->adapter->getCommonFieldsByTmdbId(NodeBundle::tv, $tmdb_id, $lang)['number_of_seasons'] ?? 0;
+    $common = $this->adapter->getCommonFieldsByTmdbId(NodeBundle::tv, $id, $lang);
 
-    for ($i = 1; $i <= $seasons_count; $i++) {
-      $season = $this->adapter->getSeason($tmdb_id, $i, $lang);
-      $runtime += $this->seasonBuilder->calculateSeasonRuntime($season['episodes'] ?? [], TRUE);
+    if (empty($common['number_of_seasons'])) {
+      return [];
     }
 
-    if ($runtime) {
-      $build = [
-        '#theme' => 'field_with_label',
-        '#label' => $this->t('series duration', [], ['context' => 'Field label']),
-        '#content' => $this->timeHelper->formatTimeFromMinutes($runtime),
-      ];
+    $key = $this->runtime->cacheKey($id, $common);
+    $minutes = $this->runtime->cached($key);
+
+    if ($minutes === 0) {
+      return [];
     }
 
-    return $build;
+    $field = [
+      '#theme' => 'field_with_label',
+      '#label' => $this->t('series duration', [], ['context' => 'Field label']),
+      '#content' => $minutes ? $this->formatter->formatTimeFromMinutes($minutes) : '–',
+    ];
+
+    if ($minutes) {
+      return $field;
+    }
+
+    $url = Url::fromRoute('tmdb.series_runtime', ['node' => $entity->id()], [
+      'language' => $entity->language(),
+    ]);
+
+    return [
+      '#type' => 'container',
+      '#attributes' => [
+        'hidden' => TRUE,
+        'data-series-runtime' => $url->toString(),
+        'data-seasons' => $common['number_of_seasons'],
+      ],
+      '#attached' => ['library' => ['tmdb/series_runtime']],
+      'duration' => $field,
+    ];
   }
 
 }

@@ -1,0 +1,73 @@
+<?php
+
+namespace Drupal\Tests\tmdb\Kernel;
+
+use Drupal\KernelTests\KernelTestBase;
+use Drupal\mvs\enum\Language;
+use Drupal\tmdb\SeriesRuntime;
+use Drupal\tmdb\TmdbApiAdapter;
+use PHPUnit\Framework\Attributes\Group;
+
+#[Group('tmdb')]
+final class SeriesRuntimeTest extends KernelTestBase {
+
+  private function runtime(TmdbApiAdapter $adapter): SeriesRuntime {
+    return new SeriesRuntime(
+      $adapter,
+      $this->container->get('cache.data'),
+      $this->container->get('lock'),
+      $this->container->get('datetime.time'),
+    );
+  }
+
+  public function testResumeAndReuseAcrossLanguages(): void {
+    $adapter = $this->createStub(TmdbApiAdapter::class);
+    $adapter->method('getCommonFieldsByTmdbId')->willReturn(['number_of_seasons' => 8]);
+    $requests = [];
+    $reads = [];
+
+    $adapter->method('getSeason')->willReturnCallback(
+      function (int $id, int $number, Language $lang, bool $cached = FALSE) use (&$requests, &$reads) {
+        $reads[] = $number;
+
+        if ($cached && !($number === 1 && $lang === Language::en)) {
+          return NULL;
+        }
+
+        if (!$cached) {
+          $requests[] = $number;
+        }
+
+        return ['episodes' => [['runtime' => 40], ['runtime' => 10]]];
+      }
+    );
+
+    $runtime = $this->runtime($adapter);
+
+    $this->assertNull($runtime->calculate(7, Language::uk));
+    $this->assertSame([2, 3, 4], $requests);
+    $this->assertNull($runtime->calculate(7, Language::uk));
+    $this->assertSame([2, 3, 4, 5, 6, 7], $requests);
+    $this->assertSame(400, $runtime->calculate(7, Language::uk));
+    $this->assertSame([2, 3, 4, 5, 6, 7, 8], $requests);
+
+    $reads = [];
+    $this->assertSame(400, $runtime->calculate(7, Language::en));
+    $this->assertSame([], $reads);
+  }
+
+  public function testNoPartialTotalWhenSeasonFails(): void {
+    $adapter = $this->createStub(TmdbApiAdapter::class);
+    $common = ['number_of_seasons' => 2];
+    $adapter->method('getCommonFieldsByTmdbId')->willReturn($common);
+    $adapter->method('getSeason')->willReturnCallback(
+      fn(int $id, int $number) => $number === 1 ? ['episodes' => [['runtime' => 45]]] : NULL
+    );
+
+    $runtime = $this->runtime($adapter);
+
+    $this->assertSame(0, $runtime->calculate(7, Language::uk));
+    $this->assertNull($runtime->cached($runtime->cacheKey(7, $common)));
+  }
+
+}

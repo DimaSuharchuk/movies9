@@ -29,3 +29,10 @@ copy_movie_admin_info:
   dependencies:
     - core/drupal
     - core/once
+
+series_runtime:
+  js:
+    js/series-runtime.js: { }
+  dependencies:
+    - core/drupal
+    - core/once

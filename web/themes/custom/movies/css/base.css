@@ -1,0 +1,148 @@
+@font-face {
+  font-family: "Inter";
+  src: url(/themes/custom/movies/fonts/inter/Inter-Light.woff2) format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url(/themes/custom/movies/fonts/inter/Inter-Medium.woff2) format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --surface: #fff;
+  --background: #f2f2f2;
+  --text: #818e9b;
+  --ukraine-background: linear-gradient(0, #ffd500 50%, #005BBBFF 50%);
+}
+
+.responsive-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-gap: 30px;
+}
+
+@media (min-width: 576px) {
+  .responsive-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 768px) {
+  .responsive-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (min-width: 992px) {
+  .responsive-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+
+.container {
+  width: 100%;
+  padding-right: 15px;
+  padding-left: 15px;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+@media (min-width: 576px) {
+  .container {
+    max-width: 540px;
+  }
+}
+
+@media (min-width: 768px) {
+  .container {
+    max-width: 720px;
+  }
+}
+
+@media (min-width: 992px) {
+  .container {
+    max-width: 960px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .container {
+    max-width: 1140px;
+  }
+}
+
+*,
+:before,
+:after {
+  box-sizing: border-box;
+  line-height: 1;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Inter, sans-serif;
+  font-size: 15px;
+  font-weight: 300;
+  color: var(--text);
+}
+
+img {
+  width: 100%;
+  height: auto;
+  vertical-align: middle;
+}
+
+a,
+a:hover {
+  color: #109cf1;
+  text-decoration: none;
+}
+
+.label {
+  font-weight: 500;
+}
+
+.bg-white {
+  background-color: var(--surface);
+}
+
+.bg-light-gray {
+  background-color: var(--background);
+}
+
+.ajax-progress-throbber {
+  display: none;
+}
+
+.ajax-progress-fullscreen {
+  display: none;
+}
+
+@media (min-width: 992px) {
+  .desktop-hide {
+    display: none !important;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .mobile-hide {
+    display: none !important;
+  }
+}
+
+/**
+ * DARK THEME.
+ */
+[data-theme=dark] {
+  --surface: #212936;
+  --background: #2b3648;
+  --text: #f2f2f2;
+  background-color: var(--surface);
+}

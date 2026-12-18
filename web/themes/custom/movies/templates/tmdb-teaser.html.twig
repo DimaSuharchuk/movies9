@@ -1,19 +1,18 @@
-<article data-redirect="{{ path('mvs.tmdb_node_redirect', {'bundle': bundle, 'tmdb_id': tmdb_id}) }}" data-id="{{ bundle~tmdb_id }}" class="node-teaser">
-
-  <div class="poster-wrapper">
-    <div class="field field-poster">
-      {% if poster %}
-        <img src="https://image.tmdb.org/t/p/w185{{ poster }}" alt="{{ title }}" title="{{ title }}" width="185" height="278" loading="lazy">
-      {% endif %}
-    </div>
-    <div class="imdb-rating-wrapper">
-      {{ imdb_rating }}
-    </div>
-  </div>
-
-  <div class="title-wrapper">
-    <div class="field field-title">{{ title }}</div>
+<a class="node-teaser" role="link" tabindex="0" data-redirect="{{ path('mvs.tmdb_node_redirect', {bundle: bundle, tmdb_id: tmdb_id}) }}">
+  {%- if poster -%}
+    <img src="https://image.tmdb.org/t/p/w185{{ poster }}" alt="{{ title }}" width="185" height="278" loading="lazy">
+  {%- else -%}
+    {{ image }}
+  {%- endif -%}
+  {%- if imdb_rating is iterable -%}
+    {{ imdb_rating }}
+  {%- elseif imdb_rating -%}
+    <span class="rating"><b>imdb:</b> {{ imdb_rating }}</span>
+  {%- endif -%}
+  <span>{{ title }}</span>
+  {%- if original_title is iterable -%}
     {{ original_title }}
-  </div>
-
-</article>
+  {%- elseif original_title -%}
+    <span class="field-original-title">{{ original_title }}</span>
+  {%- endif -%}
+</a>

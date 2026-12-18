@@ -26,18 +26,31 @@
     },
   };
 
-  // Delegate navigation so appended teasers work without a new behavior pass.
-  document.addEventListener('mousedown', event => {
-    const teaser = event.target.closest('[data-redirect]');
-    if (!teaser || event.button > 1) return;
+  // Keep teaser URLs out of the initial link list. Let the browser handle
+  // navigation, modifiers and the context menu, including on appended cards.
+  function activateTeaser(event) {
+    if (!event.isTrusted || !(event.target instanceof Element)) {
+      return;
+    }
 
-    event.preventDefault();
-    if (event.button === 1 || event.ctrlKey || event.metaKey) {
-      window.open(teaser.dataset.redirect, '_blank', 'noopener');
+    if (
+      event.type === 'keydown'
+      && event.key !== 'Enter'
+      && event.key !== 'ContextMenu'
+      && !(event.shiftKey && event.key === 'F10')
+    ) {
+      return;
     }
-    else {
-      location.href = teaser.dataset.redirect;
+
+    const link = event.target.closest('a[data-redirect]:not([href])');
+
+    if (link) {
+      link.href = link.dataset.redirect;
     }
-  });
+  }
+
+  for (const type of ['pointerdown', 'keydown', 'contextmenu', 'click', 'auxclick']) {
+    document.addEventListener(type, activateTeaser, true);
+  }
 
 })(Drupal, once);

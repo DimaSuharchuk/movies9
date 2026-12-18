@@ -1,17 +1,3 @@
 {%- for item in items -%}
-  {%- set rating = item.imdb_rating -%}
-  {%- set original = item.original_title -%}
-
-  {%- if rating is not iterable -%}
-    {%- set rating = include('@movies/field-with-label.html.twig', {label: 'imdb', content: rating}, false) -%}
-  {%- endif -%}
-
-  {%- if original and original is not iterable -%}
-    {%- set original = include('@tmdb/tmdb-field.html.twig', {css_class: 'original_title', content: original}, false) -%}
-  {%- endif -%}
-
-  {{- include('@movies/tmdb-teaser.html.twig', item|merge({
-    imdb_rating: rating,
-    original_title: original
-  }), false) -}}
+  {{- include('@movies/tmdb-teaser.html.twig', item, false) -}}
 {%- endfor -%}

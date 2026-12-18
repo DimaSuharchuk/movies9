@@ -1,9 +1,0 @@
-{
-  "devDependencies": {
-    "sass": "^1.109.0"
-  },
-  "scripts": {
-    "build:css": "sass scss/style.scss:css/style.min.css --style=compressed --no-source-map",
-    "watch:css": "sass --watch scss/style.scss:css/style.min.css --style=compressed --no-source-map"
-  }
-}

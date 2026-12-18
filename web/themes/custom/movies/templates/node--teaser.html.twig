@@ -1,24 +1,8 @@
-<article data-redirect="{{ path('mvs.tmdb_node_redirect', {'bundle': bundle, 'tmdb_id': tmdb_id}) }}" class="node-teaser">
-
-  <div class="poster-wrapper">
-    <div class="field field-poster">
-      {{ content.poster }}
-    </div>
-    <div class="imdb-rating-wrapper">
-      {% if media.rating %}
-        <div class="field field-imdb-rating">
-          {{ include('@movies/field-with-label.html.twig', {label: 'imdb', content: media.rating}, false) }}
-        </div>
-      {% endif %}
-    </div>
-  </div>
-
-  <div class="title-wrapper">
-    <div class="field field-title">{{ media.title }}</div>
-
-    {% if media.original %}
-      <div class="field field-original-title">{{ media.original }}</div>
-    {% endif %}
-  </div>
-
-</article>
+{{ include('@movies/tmdb-teaser.html.twig', {
+  bundle: bundle,
+  tmdb_id: tmdb_id,
+  image: content.poster,
+  title: media.title,
+  original_title: media.original,
+  imdb_rating: media.rating,
+}, false) }}

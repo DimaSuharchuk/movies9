@@ -1,0 +1,31 @@
+{% set title = 'Search in'|t({}, {context: 'Search'}) %}
+{% set types = {
+  multi: 'any'|t({}, {context: 'Search'}),
+  movies: 'movies'|t({}, {context: 'Search'}),
+  tv: 'tv series'|t({}, {context: 'Search'}),
+  persons: 'persons'|t({}, {context: 'Search'}),
+} %}
+<form id="search-form" role="search" method="post" hx-post="{{ path('mvs.search') }}"
+      data-token-url="{{ path('mvs.search_token') }}"
+      data-error="{{ 'Please try again later.'|t({}, {context: 'Search'}) }}"
+      hx-target="#search-results" hx-sync="this:replace">
+  <input name="query" type="text" maxlength="32" autocomplete="off"
+         placeholder="{{ title }}" aria-label="{{ title }}">
+  <div id="search-elements-align-right">
+    <details id="search-type-menu">
+      <summary>{{ types.multi }}</summary>
+      <fieldset>
+        <legend class="visually-hidden">{{ 'Search type'|t({}, {context: 'Search'}) }}</legend>
+        {% for value, label in types %}
+          <div class="form-type-radio">
+            <input type="radio" id="search-{{ value }}" name="search_type" value="{{ value }}"{{ loop.first ? ' checked' }}>
+            <label for="search-{{ value }}">{{ label }}</label>
+          </div>
+        {% endfor %}
+      </fieldset>
+    </details>
+    <button id="reset-search-input" type="button" aria-label="{{ 'Clear'|t }}">&times;</button>
+  </div>
+  <button id="submit-search" type="submit">{{ 'Search'|t }}</button>
+  <div id="search-results" aria-live="polite"></div>
+</form>

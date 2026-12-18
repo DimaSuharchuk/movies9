@@ -9,4 +9,13 @@ enum TmdbSearchType: string {
   case tv = 'tv';
   case persons = 'persons';
 
+  public function search(): int {
+    return match ($this) {
+      self::multi => 0,
+      self::movies => 1,
+      self::tv => 2,
+      self::persons => 3,
+    };
+  }
+
 }

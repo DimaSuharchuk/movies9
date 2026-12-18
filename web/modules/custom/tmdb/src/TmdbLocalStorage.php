@@ -41,13 +41,14 @@ class TmdbLocalStorage {
    * @return array|null
    */
   public function load(TmdbLocalStorageFilePath $file_path): ?array {
-    if ($this->checkFile($file_path)) {
-      return igbinary_unserialize(
-        file_get_contents($this->tmdb_storage->getFullPath($file_path))
-      );
+    if (!$this->checkFile($file_path)) {
+      return NULL;
     }
 
-    return NULL;
+    $contents = @file_get_contents($this->tmdb_storage->getFullPath($file_path));
+    $data = $contents ? @igbinary_unserialize($contents) : NULL;
+
+    return is_array($data) ? $data : NULL;
   }
 
   /**
@@ -58,8 +59,12 @@ class TmdbLocalStorage {
    * @param array $data
    *   Data for saving.
    */
-  public function save(TmdbLocalStorageFilePath $file_path, array $data): void {
-    $this->tmdb_storage->save($file_path, igbinary_serialize($data));
+  public function save(TmdbLocalStorageFilePath $file_path, array $data): bool {
+    return $this->tmdb_storage->save($file_path, igbinary_serialize($data));
+  }
+
+  public function deletePages(TmdbLocalStorageFilePath $first): void {
+    $this->tmdb_storage->delete("$first.pages");
   }
 
 }

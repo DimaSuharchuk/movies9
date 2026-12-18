@@ -136,6 +136,46 @@ function tmdb_schema(): array {
     ],
   ];
 
+  $schema['tmdb_search_index'] = [
+    'description' => 'Tracks first-page freshness for each localized TMDb search.',
+    'fields' => [
+      'phrase' => [
+        'description' => 'Normalized search phrase.',
+        'type' => 'varchar',
+        'length' => 32,
+        'not null' => TRUE,
+      ],
+      'langcode' => [
+        /** @see \Drupal\mvs\enum\Language::search() */
+        'description' => 'Search language: 0 = Ukrainian, 1 = English.',
+        'type' => 'int',
+        'size' => 'tiny',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'default' => 0,
+      ],
+      'search_type' => [
+        /** @see \Drupal\tmdb\enum\TmdbSearchType::search() */
+        'description' => 'Search type: 0 = all, 1 = movies, 2 = TV series, 3 = persons.',
+        'type' => 'int',
+        'size' => 'tiny',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'default' => 0,
+      ],
+      'expires' => [
+        'description' => 'Unix timestamp 30 days after the first page was saved.',
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+      ],
+    ],
+    'primary key' => ['phrase', 'langcode', 'search_type'],
+    'indexes' => [
+      'expires' => ['expires'],
+    ],
+  ];
+
   return $schema;
 }
 
@@ -242,4 +282,11 @@ function tmdb_update_11003(): void {
 
     throw $error;
   }
+}
+
+/**
+ * Track expiration of file-backed TMDb searches.
+ */
+function tmdb_update_12001(): void {
+  Drupal::database()->schema()->createTable('tmdb_search_index', tmdb_schema()['tmdb_search_index']);
 }

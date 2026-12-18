@@ -3,6 +3,7 @@
 namespace Drupal\tmdb;
 
 use Drupal\Core\Lock\LockBackendInterface;
+use Drupal\mvs\DateHelper;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\node\NodeInterface;
@@ -22,6 +23,7 @@ use Drupal\tmdb\dto\TvTeaser;
 use Drupal\tmdb\dto\TvTeaserUpdate;
 use Drupal\tmdb\enum\TmdbSearchType;
 use Drupal\tmdb\storage\MovieTeaserStorage;
+use Drupal\tmdb\storage\SearchStorage;
 use Drupal\tmdb\storage\TvTeaserStorage;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Log\LoggerInterface;
@@ -36,6 +38,8 @@ class TmdbApiAdapter {
     private readonly MovieTeaserStorage $movies,
     private readonly TvTeaserStorage $tv,
     private readonly LockBackendInterface $lock,
+    private readonly SearchStorage $search,
+    private readonly DateHelper $dates,
   ) {
   }
 
@@ -316,19 +320,16 @@ class TmdbApiAdapter {
     return $this->execute(new Person($this->importer, $tmdb_id, $lang));
   }
 
-  /**
-   * Perform a search.
-   *
-   * @param string $search_string
-   *   A string of search in movies, TV series, or persons.
-   * @param TmdbSearchType $search_type
-   * @param Language $lang
-   * @param int $page
-   *
-   * @return array|null
-   */
-  public function search(string $search_string, TmdbSearchType $search_type, Language $lang, int $page = 1): ?array {
-    return $this->execute(new Search($this->importer, $search_type, $lang, $search_string, $page));
+  public function search(string $query, TmdbSearchType $type, Language $lang, int $page = 1): ?array {
+    return $this->execute(new Search(
+      $this->importer,
+      $this->search,
+      $this->dates,
+      $type,
+      $lang,
+      $query,
+      $page,
+    ));
   }
 
   private function execute(CacheableTmdbRequest $request, bool $only_cached = FALSE): ?array {

@@ -8,6 +8,11 @@ services:
       - '@tmdb.movie_teaser_storage'
       - '@tmdb.tv_teaser_storage'
       - '@lock'
+      - '@tmdb.search_storage'
+      - '@date_helper'
+  tmdb.search_storage:
+    class: Drupal\tmdb\storage\SearchStorage
+    arguments: ['@database', '@datetime.time']
   logger.channel.tmdb:
     parent: logger.channel_base
     arguments: ['tmdb']

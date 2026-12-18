@@ -148,6 +148,16 @@ mvs.catalog.animation:
   options:
     no_cache: TRUE
 
+mvs.search_token:
+  path: '/search/token'
+  defaults:
+    _controller: '\Drupal\mvs\Controller\Search::token'
+  requirements:
+    _permission: 'access content'
+  methods: [GET]
+  options:
+    no_cache: TRUE
+
 mvs.search:
   path: '/search/titles'
   defaults:
@@ -156,4 +166,5 @@ mvs.search:
     _permission: 'access content'
   methods: [POST]
   options:
+    no_cache: TRUE
     _htmx_route: TRUE

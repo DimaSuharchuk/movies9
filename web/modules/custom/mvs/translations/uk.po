@@ -65,3 +65,7 @@ msgid_plural "@count years"
 msgstr[0] "@count рік"
 msgstr[1] "@count роки"
 msgstr[2] "@count років"
+
+msgctxt "Search"
+msgid "Please try again later."
+msgstr "Спробуйте ще раз пізніше."

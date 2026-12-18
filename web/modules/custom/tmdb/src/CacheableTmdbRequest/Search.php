@@ -2,44 +2,58 @@
 
 namespace Drupal\tmdb\CacheableTmdbRequest;
 
-use Drupal;
+use Drupal\mvs\DateHelper;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
-use Drupal\tmdb\enum\TmdbSearchType;
 use Drupal\tmdb\TeaserImporter;
+use Drupal\tmdb\TmdbLocalStorage;
 use Drupal\tmdb\TmdbLocalStorageFilePath;
+use Drupal\tmdb\enum\TmdbSearchType;
+use Drupal\tmdb\storage\SearchStorage;
 
 class Search extends CacheableTmdbRequest {
 
-  /**
-   * Text from search input.
-   *
-   * @var string
-   */
-  private string $query;
-
-  /**
-   * Constructs the Tmdb search object.
-   *
-   * @param TeaserImporter $importer
-   * @param TmdbSearchType $search_type
-   * @param Language $lang
-   * @param string $query
-   * @param int $page
-   */
   public function __construct(
     private readonly TeaserImporter $importer,
+    private readonly SearchStorage $cache,
+    private readonly DateHelper $dates,
     private readonly TmdbSearchType $search_type,
     private readonly Language $lang,
-    string $query,
+    private readonly string $query,
     private readonly int $page = 1,
   ) {
-    $this->query = $this->filterSearchQuery($query);
+    if ($page < 1 || strpbrk($query, "/\\\0") !== FALSE) {
+      throw new \InvalidArgumentException('Invalid search phrase or page.');
+    }
   }
 
-  /**
-   * @inheritDoc
-   */
+  protected function load(TmdbLocalStorage $storage, TmdbLocalStorageFilePath $path): ?array {
+    if (!$this->cache->fresh($this->query, $this->lang, $this->search_type)) {
+      return NULL;
+    }
+
+    $data = $storage->load($path);
+
+    if (!is_array($data['results'] ?? NULL) || !isset($data['total_results'])) {
+      return NULL;
+    }
+
+    $data['page'] = $this->page;
+
+    return $data;
+  }
+
+  protected function save(TmdbLocalStorage $storage, TmdbLocalStorageFilePath $path, array $data): void {
+    if (!isset($data['total_results']) || !$storage->save($path, $data)) {
+      return;
+    }
+
+    if ($this->page === 1) {
+      $storage->deletePages($path);
+      $this->cache->refresh($this->query, $this->lang, $this->search_type);
+    }
+  }
+
   protected function request(): array {
     $api = $this->connect->getSearchApi();
     $method = $this->getRequestMethod();
@@ -51,25 +65,6 @@ class Search extends CacheableTmdbRequest {
     ]);
   }
 
-  /**
-   * Normalizes the search query string by replacing unwanted characters.
-   *
-   * @param string $string
-   *   The original search query string entered by the user.
-   *
-   * @return string
-   *   The normalized and cleaned search query.
-   */
-  private function filterSearchQuery(string $string): string {
-    return trim(str_replace(['.', '/'], ' ', $string));
-  }
-
-  /**
-   * Determines the appropriate API method based on the search type.
-   *
-   * @return string
-   *   The method name that should be called on the TMDb search API.
-   */
   private function getRequestMethod(): string {
     return match ($this->search_type) {
       TmdbSearchType::multi => 'searchMulti',
@@ -79,12 +74,6 @@ class Search extends CacheableTmdbRequest {
     };
   }
 
-  /**
-   * Maps the current search type to a corresponding media type string.
-   *
-   * @return string|null
-   *   The media type string: 'movie', 'tv', or 'person', or NULL if unknown.
-   */
   private function getMediaType(): ?string {
     return match ($this->search_type) {
       TmdbSearchType::movies => 'movie',
@@ -94,23 +83,18 @@ class Search extends CacheableTmdbRequest {
     };
   }
 
-  /**
-   * @inheritDoc
-   */
   protected function getStorageFilePath(): TmdbLocalStorageFilePath {
-    return new TmdbLocalStorageFilePath(
+    $first = new TmdbLocalStorageFilePath(
       'search',
-      "{$this->query}_$this->page",
-      [
-        "{$this->lang->name}",
-        "{$this->search_type->name}",
-      ],
+      "{$this->query}_1",
+      [$this->lang->name, $this->search_type->name],
     );
+
+    return $this->page === 1
+      ? $first
+      : new TmdbLocalStorageFilePath("$first.pages", (string) $this->page);
   }
 
-  /**
-   * @inheritDoc
-   */
   protected function massageBeforeSave(array $data): array {
     if ($this->search_type !== TmdbSearchType::persons) {
       $bundle = NodeBundle::tryFrom($this->getMediaType() ?? '');
@@ -118,20 +102,13 @@ class Search extends CacheableTmdbRequest {
     }
 
     return [
+      'page' => $this->page,
       'total_pages' => $data['total_pages'],
       'total_results' => $data['total_results'],
       'results' => $this->filterResults($data['results']),
     ];
   }
 
-  /**
-   * Filter list of TMDb search results.
-   *
-   * @param array $results
-   *   The list.
-   *
-   * @return array
-   */
   private function filterResults(array $results): array {
     $filtered = [];
 
@@ -144,73 +121,41 @@ class Search extends CacheableTmdbRequest {
     return $filtered;
   }
 
-  /**
-   * Clean up and compress the data we received from the API.
-   *
-   * @param array $tmdb_entity
-   *   Movie, TV or Person teaser data.
-   *
-   * @return array|null
-   *   Cleaned and prepared data in case of success and NULL if some data
-   *   didn't pass validation.
-   */
   private function filterResult(array $tmdb_entity): ?array {
-    $return = [];
-    $label = NULL;
+    $label = $tmdb_entity['title'] ?? $tmdb_entity['name'] ?? NULL;
+    $type = match ($tmdb_entity['media_type'] ?? $this->getMediaType()) {
+      'movie' => 'm',
+      'tv' => 't',
+      'person' => 'p',
+      default => NULL,
+    };
 
-    if (isset($tmdb_entity['title'])) {
-      $label = $tmdb_entity['title'];
-    }
-
-    if (isset($tmdb_entity['name'])) {
-      $label = $tmdb_entity['name'];
-    }
-
-    if (!$tmdb_entity['id'] || !$label) {
+    if (empty($tmdb_entity['id']) || !$label || !$type) {
       return NULL;
     }
 
-    if (!isset($tmdb_entity['media_type'])) {
-      $tmdb_entity['media_type'] = $this->getMediaType();
-    }
-
-    switch ($tmdb_entity['media_type']) {
-      case 'movie':
-        $return['t'] = 'm';
-        break;
-
-      case 'tv':
-        $return['t'] = 't';
-        break;
-
-      case 'person':
-        $return['t'] = 'p';
-        break;
-
-      default:
-        return NULL;
-    }
-
-    $return['i'] = $tmdb_entity['id'];
-    $return['l'] = $tmdb_entity['title'] ?? $tmdb_entity['name'];
+    $return = ['t' => $type, 'i' => $tmdb_entity['id'], 'l' => $label];
 
     if (!empty($tmdb_entity['poster_path'])) {
       $return['p'] = $tmdb_entity['poster_path'];
     }
+
     if (!empty($tmdb_entity['profile_path'])) {
       $return['a'] = $tmdb_entity['profile_path'];
     }
+
     if (!empty($tmdb_entity['release_date'])) {
-      $return['y'] = Drupal::service('date_helper')
-        ->dateStringToYear($tmdb_entity['release_date']);
+      $return['y'] = $this->dates->dateStringToYear($tmdb_entity['release_date']);
     }
+
     if (!empty($tmdb_entity['first_air_date'])) {
-      $return['y'] = Drupal::service('date_helper')
-        ->dateStringToYear($tmdb_entity['first_air_date']);
+      $return['y'] = $this->dates->dateStringToYear($tmdb_entity['first_air_date']);
     }
+
     if (!empty($tmdb_entity['gender'])) {
       $return['g'] = $tmdb_entity['gender'];
     }
+
     if (!empty($tmdb_entity['known_for_department'])) {
       $return['k'] = $tmdb_entity['known_for_department'];
     }
@@ -218,9 +163,6 @@ class Search extends CacheableTmdbRequest {
     return $return;
   }
 
-  /**
-   * @inheritDoc
-   */
   protected function massageAfterLoad(array &$data): void {
     foreach ($data['results'] as $k => $result) {
       switch ($result['t']) {

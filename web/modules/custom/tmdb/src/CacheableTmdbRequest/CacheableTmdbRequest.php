@@ -37,7 +37,7 @@ abstract class CacheableTmdbRequest {
       return $data;
     }
 
-    $data = $storage->load($file_path);
+    $data = $this->load($storage, $file_path);
 
     if ($data === NULL) {
       if ($only_cached) {
@@ -75,13 +75,21 @@ abstract class CacheableTmdbRequest {
       $data = $this->massageBeforeSave($response);
 
       if ($data) {
-        $storage->save($file_path, $data);
+        $this->save($storage, $file_path, $data);
       }
     }
 
     $this->massageAfterLoad($data);
 
     return $data;
+  }
+
+  protected function load(TmdbLocalStorage $storage, TmdbLocalStorageFilePath $path): ?array {
+    return $storage->load($path);
+  }
+
+  protected function save(TmdbLocalStorage $storage, TmdbLocalStorageFilePath $path, array $data): void {
+    $storage->save($path, $data);
   }
 
   protected function createClient(): Client {

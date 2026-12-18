@@ -1,41 +1,33 @@
 <?php
 
-namespace Drupal\tmdb\CacheableTmdbRequest;
+namespace Drupal\tmdb\Request;
 
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
+use Drupal\tmdb\Api;
 use Drupal\tmdb\TeaserImporter;
 use Drupal\tmdb\TmdbLocalStorageFilePath;
 
-class MovieCollection extends CacheableTmdbRequest {
+final readonly class MovieCollection extends Request {
 
-  /**
-   * @param TeaserImporter $importer
-   * @param int $collection_id
-   * @param \Drupal\mvs\enum\Language $lang
-   */
   public function __construct(
-    private readonly TeaserImporter $importer,
-    private readonly int $collection_id,
-    private readonly Language $lang,
+    private TeaserImporter $importer,
+    private int $collection_id,
+    private Language $lang,
   ) {
   }
 
-  /**
-   * {@inheritDoc}
-   */
-  protected function request(): array {
-    return $this->connect
+  #[\Override]
+  public function fetch(Api $api): array {
+    return $api->client()
       ->getCollectionsApi()
       ->getCollection($this->collection_id, [
         'language' => $this->lang->name,
       ]);
   }
 
-  /**
-   * {@inheritDoc}
-   */
-  protected function massageBeforeSave(array $data): array {
+  #[\Override]
+  public function prepare(array $data): array {
     $this->importer->import($this->lang, NodeBundle::movie, $data['parts']);
 
     $dates = [];
@@ -54,10 +46,8 @@ class MovieCollection extends CacheableTmdbRequest {
     ];
   }
 
-  /**
-   * {@inheritDoc}
-   */
-  protected function getStorageFilePath(): TmdbLocalStorageFilePath {
+  #[\Override]
+  public function path(): TmdbLocalStorageFilePath {
     return new TmdbLocalStorageFilePath(
       'movie_collection',
       "{$this->collection_id}_{$this->lang->name}"

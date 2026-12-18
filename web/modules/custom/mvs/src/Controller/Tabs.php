@@ -45,9 +45,7 @@ final readonly class Tabs implements ContainerInjectionInterface {
     $id = (int) $nid->field_tmdb_id->value;
     $lang = Language::content($this->languages);
     $storage = TmdbLocalStorageType::from($type);
-    $data = $storage === TmdbLocalStorageType::recommendations
-      ? $this->adapter->getRecommendations($bundle, $id, $lang, $page)
-      : $this->adapter->getSimilar($bundle, $id, $lang, $page);
+    $data = $this->adapter->getRelated($bundle, $id, $lang, $page, $storage);
 
     // Leave the button available for another attempt if TMDb failed.
     if (!$data) {

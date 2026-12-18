@@ -1,33 +1,35 @@
 <?php
 
-namespace Drupal\tmdb\CacheableTmdbRequest;
+namespace Drupal\tmdb\Request;
 
 use Drupal\mvs\DateHelper;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
+use Drupal\tmdb\Api;
+use Drupal\tmdb\enum\TmdbSearchType;
+use Drupal\tmdb\storage\SearchStorage;
 use Drupal\tmdb\TeaserImporter;
 use Drupal\tmdb\TmdbLocalStorage;
 use Drupal\tmdb\TmdbLocalStorageFilePath;
-use Drupal\tmdb\enum\TmdbSearchType;
-use Drupal\tmdb\storage\SearchStorage;
 
-class Search extends CacheableTmdbRequest {
+final readonly class Search extends Request {
 
   public function __construct(
-    private readonly TeaserImporter $importer,
-    private readonly SearchStorage $cache,
-    private readonly DateHelper $dates,
-    private readonly TmdbSearchType $search_type,
-    private readonly Language $lang,
-    private readonly string $query,
-    private readonly int $page = 1,
+    private TeaserImporter $importer,
+    private SearchStorage $cache,
+    private DateHelper $dates,
+    private TmdbSearchType $search_type,
+    private Language $lang,
+    private string $query,
+    private int $page = 1,
   ) {
     if ($page < 1 || strpbrk($query, "/\\\0") !== FALSE) {
       throw new \InvalidArgumentException('Invalid search phrase or page.');
     }
   }
 
-  protected function load(TmdbLocalStorage $storage, TmdbLocalStorageFilePath $path): ?array {
+  #[\Override]
+  public function load(TmdbLocalStorage $storage, TmdbLocalStorageFilePath $path): ?array {
     if (!$this->cache->fresh($this->query, $this->lang, $this->search_type)) {
       return NULL;
     }
@@ -43,7 +45,8 @@ class Search extends CacheableTmdbRequest {
     return $data;
   }
 
-  protected function save(TmdbLocalStorage $storage, TmdbLocalStorageFilePath $path, array $data): void {
+  #[\Override]
+  public function save(TmdbLocalStorage $storage, TmdbLocalStorageFilePath $path, array $data): void {
     if (!isset($data['total_results']) || !$storage->save($path, $data)) {
       return;
     }
@@ -54,23 +57,20 @@ class Search extends CacheableTmdbRequest {
     }
   }
 
-  protected function request(): array {
-    $api = $this->connect->getSearchApi();
-    $method = $this->getRequestMethod();
-
-    return $api->$method($this->query, [
+  #[\Override]
+  public function fetch(Api $api): array {
+    $search = $api->client()->getSearchApi();
+    $options = [
       'language' => $this->lang->name,
       'page' => $this->page,
       'include_adult' => TRUE,
-    ]);
-  }
+    ];
 
-  private function getRequestMethod(): string {
     return match ($this->search_type) {
-      TmdbSearchType::multi => 'searchMulti',
-      TmdbSearchType::movies => 'searchMovies',
-      TmdbSearchType::tv => 'searchTv',
-      TmdbSearchType::persons => 'searchPersons',
+      TmdbSearchType::multi => $search->searchMulti($this->query, $options),
+      TmdbSearchType::movies => $search->searchMovies($this->query, $options),
+      TmdbSearchType::tv => $search->searchTv($this->query, $options),
+      TmdbSearchType::persons => $search->searchPersons($this->query, $options),
     };
   }
 
@@ -83,7 +83,8 @@ class Search extends CacheableTmdbRequest {
     };
   }
 
-  protected function getStorageFilePath(): TmdbLocalStorageFilePath {
+  #[\Override]
+  public function path(): TmdbLocalStorageFilePath {
     $first = new TmdbLocalStorageFilePath(
       'search',
       "{$this->query}_1",
@@ -95,7 +96,8 @@ class Search extends CacheableTmdbRequest {
       : new TmdbLocalStorageFilePath("$first.pages", (string) $this->page);
   }
 
-  protected function massageBeforeSave(array $data): array {
+  #[\Override]
+  public function prepare(array $data): array {
     if ($this->search_type !== TmdbSearchType::persons) {
       $bundle = NodeBundle::tryFrom($this->getMediaType() ?? '');
       $this->importer->import($this->lang, $bundle, $data['results']);
@@ -163,27 +165,20 @@ class Search extends CacheableTmdbRequest {
     return $return;
   }
 
-  protected function massageAfterLoad(array &$data): void {
+  #[\Override]
+  public function expand(array $data): array {
     foreach ($data['results'] as $k => $result) {
       switch ($result['t']) {
         case 'm':
-          $data['results'][$k] = [
-            'id' => $result['i'],
-            'type' => 'movie',
-            'label' => $result['l'],
-            'poster' => $result['p'] ?? NULL,
-            'year' => $result['y'] ?? NULL,
-          ];
-          break;
-
         case 't':
           $data['results'][$k] = [
             'id' => $result['i'],
-            'type' => 'tv',
+            'type' => $result['t'] === 'm' ? 'movie' : 'tv',
             'label' => $result['l'],
             'poster' => $result['p'] ?? NULL,
             'year' => $result['y'] ?? NULL,
           ];
+
           break;
 
         case 'p':
@@ -195,9 +190,12 @@ class Search extends CacheableTmdbRequest {
             'gender' => $result['g'] ?? 0,
             'known_for_department' => $result['k'] ?? NULL,
           ];
+
           break;
       }
     }
+
+    return $data;
   }
 
 }

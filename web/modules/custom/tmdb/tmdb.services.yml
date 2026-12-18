@@ -1,12 +1,23 @@
 services:
+  tmdb.api:
+    class: Drupal\tmdb\Api
+  tmdb.executor:
+    class: Drupal\tmdb\RequestExecutor
+    arguments: ['@tmdb.api', '@tmdb.local_storage', '@logger.channel.tmdb']
+  tmdb.teasers:
+    class: Drupal\tmdb\Teasers
+    arguments:
+      - '@tmdb.api'
+      - '@tmdb.teaser_importer'
+      - '@tmdb.movie_teaser_storage'
+      - '@tmdb.tv_teaser_storage'
+      - '@logger.channel.tmdb'
   tmdb.adapter:
     class: Drupal\tmdb\TmdbApiAdapter
     arguments:
       - '@tmdb.teaser_importer'
-      - '@tmdb.local_storage'
-      - '@logger.channel.tmdb'
-      - '@tmdb.movie_teaser_storage'
-      - '@tmdb.tv_teaser_storage'
+      - '@tmdb.executor'
+      - '@tmdb.teasers'
       - '@lock'
       - '@tmdb.search_storage'
       - '@date_helper'

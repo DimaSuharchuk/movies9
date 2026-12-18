@@ -9,8 +9,13 @@ use Drupal\imdb\ImdbRating;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
-use Drupal\tmdb\CacheableTmdbRequest\MovieCollection;
-use Drupal\tmdb\CacheableTmdbRequest\Person;
+use Drupal\tmdb\Api;
+use Drupal\tmdb\enum\TmdbLocalStorageType;
+use Drupal\tmdb\Request\FullRequest;
+use Drupal\tmdb\Request\Related;
+use Drupal\tmdb\Request\MovieCollection;
+use Drupal\tmdb\Teasers;
+use Drupal\tmdb\Request\Person;
 use Drupal\tmdb\Controller\TeaserMetadataController;
 use Drupal\tmdb\dto\MovieTeaserUpdate;
 use Drupal\tmdb\dto\TvTeaserUpdate;
@@ -25,6 +30,9 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\Request;
+use Tmdb\Api\Tv;
+use Tmdb\Client;
+use Tmdb\Exception\UnexpectedResponseException;
 
 #[Group('tmdb')]
 #[RunTestsInSeparateProcesses]
@@ -170,6 +178,54 @@ final class TeaserStorageTest extends KernelTestBase {
     $this->assertSame(['title' => 'Missing', 'rating' => 0], $items['movie:2']);
   }
 
+  public function testDetailsAndTeaser(): void {
+    $database = $this->container->get('database');
+    $time = $this->container->get('datetime.time');
+    $tags = $this->createStub(CacheTagsInvalidatorInterface::class);
+    $movies = new MovieTeaserStorage($database, $time, $tags);
+    $tv = new TvTeaserStorage($database, $time, $tags);
+    $importer = new TeaserImporter($movies, $tv);
+
+    $shows = $this->createMock(Tv::class);
+    $shows->expects($this->exactly(2))->method('getTvshow')->willReturnMap([
+      [7, [
+        'language' => 'uk',
+        'append_to_response' => 'recommendations,similar,videos,credits,external_ids',
+        'include_video_language' => 'uk,en',
+      ], [
+        'id' => 7,
+        'name' => 'Series',
+        'homepage' => '',
+        'overview' => '',
+        'production_companies' => [],
+        'genres' => [['id' => 12]],
+        'created_by' => [],
+        'networks' => [],
+        'number_of_episodes' => 10,
+        'number_of_seasons' => 1,
+        'episode_run_time' => [40, 50],
+        'similar' => ['results' => [['id' => 8, 'name' => 'Other']]],
+      ]],
+      [7, ['language' => 'en', 'append_to_response' => 'external_ids'], ['id' => 9]],
+    ]);
+
+    $client = $this->createStub(Client::class);
+    $client->method('getTvApi')->willReturn($shows);
+    $api = $this->createPartialMock(Api::class, ['client']);
+    $api->expects($this->exactly(2))->method('client')->willReturn($client);
+
+    $request = new FullRequest($importer, NodeBundle::tv, 7, Language::uk);
+    $data = $request->prepare($request->fetch($api));
+    $this->assertSame(45.0, $data['common']['episode_run_time']);
+    $this->assertSame([12], $data['common']['genres_ids']);
+    $this->assertSame([8], $data['similar']['results']);
+    $this->assertSame('Other', $tv->load(8)->title_uk);
+
+    $teasers = new Teasers($api, $importer, $movies, $tv, new NullLogger());
+    $this->expectException(UnexpectedResponseException::class);
+    $teasers->fetch(NodeBundle::tv, 7, Language::en);
+  }
+
   public function testCompactLists(): void {
     $database = $this->container->get('database');
     $time = $this->container->get('datetime.time');
@@ -178,61 +234,52 @@ final class TeaserStorageTest extends KernelTestBase {
     $tv = new TvTeaserStorage($database, $time, $invalidator);
     $importer = new TeaserImporter($movies, $tv);
 
-    $collection = new class($importer, 10, Language::uk) extends MovieCollection {
+    $similar = new Related($importer, NodeBundle::movie, 10, Language::uk, 2, TmdbLocalStorageType::similar);
+    $recommendations = new Related($importer, NodeBundle::movie, 10, Language::uk, 2, TmdbLocalStorageType::recommendations);
+    $this->assertSame('similar/movie/uk/10_2.bin', (string) $similar->path());
+    $this->assertSame('recommendations/uk/movie/10_2.bin', (string) $recommendations->path());
 
-      public function prepare(array $parts): array {
-        return $this->massageBeforeSave([
-          'id' => 10,
-          'name' => 'Collection',
-          'poster_path' => NULL,
-          'parts' => $parts,
-        ]);
-      }
-
-    };
-
+    $collection = new MovieCollection($importer, 10, Language::uk);
     $result = $collection->prepare([
-      ['id' => 1, 'title' => 'Unknown', 'release_date' => ''],
-      ['id' => 2, 'title' => 'Later', 'release_date' => '2001-10-01'],
-      ['id' => 3, 'title' => 'Earlier', 'release_date' => '2001-01-01'],
+      'id' => 10,
+      'name' => 'Collection',
+      'poster_path' => NULL,
+      'parts' => [
+        ['id' => 1, 'title' => 'Unknown', 'release_date' => ''],
+        ['id' => 2, 'title' => 'Later', 'release_date' => '2001-10-01'],
+        ['id' => 3, 'title' => 'Earlier', 'release_date' => '2001-01-01'],
+      ],
     ]);
 
     $this->assertSame([3, 2, 1], $result['movies']);
     $this->assertArrayNotHasKey('teasers', $result);
 
-    $person = new class($importer, 11, Language::uk) extends Person {
-
-      public function prepare(): array {
-        return $this->massageBeforeSave([
-          'id' => 11,
-          'name' => 'Person',
-          'profile_path' => NULL,
-          'biography' => '',
-          'also_known_as' => [],
-          'birthday' => NULL,
-          'deathday' => NULL,
-          'gender' => 0,
-          'place_of_birth' => NULL,
-          'known_for_department' => 'Acting',
-          'images' => ['profiles' => []],
-          'movie_credits' => [
-            'cast' => [
-              ['id' => 1, 'title' => 'Movie', 'vote_average' => 5],
-              ['id' => 2, 'title' => 'Later', 'vote_average' => 7],
-              ['id' => 1, 'title' => 'Movie', 'vote_average' => 5],
-            ],
-            'crew' => [],
-          ],
-          'tv_credits' => [
-            'cast' => [['id' => 1, 'name' => 'Series']],
-            'crew' => [],
-          ],
-        ]);
-      }
-
-    };
-
-    $credits = $person->prepare()['combined_credits'];
+    $person = new Person($importer, 11, Language::uk);
+    $credits = $person->prepare([
+      'id' => 11,
+      'name' => 'Person',
+      'profile_path' => NULL,
+      'biography' => '',
+      'also_known_as' => [],
+      'birthday' => NULL,
+      'deathday' => NULL,
+      'gender' => 0,
+      'place_of_birth' => NULL,
+      'known_for_department' => 'Acting',
+      'images' => ['profiles' => []],
+      'movie_credits' => [
+        'cast' => [
+          ['id' => 1, 'title' => 'Movie', 'vote_average' => 5],
+          ['id' => 2, 'title' => 'Later', 'vote_average' => 7],
+          ['id' => 1, 'title' => 'Movie', 'vote_average' => 5],
+        ],
+        'crew' => [],
+      ],
+      'tv_credits' => [
+        'cast' => [['id' => 1, 'name' => 'Series']],
+        'crew' => [],
+      ],
+    ])['combined_credits'];
 
     $this->assertSame(['movie' => [2, 1], 'tv' => [1]], $credits['cast']);
     $this->assertSame([], $credits['crew']);

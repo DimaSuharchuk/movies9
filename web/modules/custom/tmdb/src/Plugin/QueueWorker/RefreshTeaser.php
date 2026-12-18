@@ -9,10 +9,9 @@ use Drupal\Core\Queue\QueueWorkerBase;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
-use Drupal\tmdb\CacheableTmdbRequest\FullRequest;
 use Drupal\tmdb\storage\MovieTeaserStorage;
 use Drupal\tmdb\storage\TvTeaserStorage;
-use Drupal\tmdb\TeaserImporter;
+use Drupal\tmdb\Teasers;
 use Drupal\tmdb\TeaserRefresh;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Tmdb\Exception\TmdbApiException;
@@ -32,8 +31,8 @@ final class RefreshTeaser extends QueueWorkerBase implements ContainerFactoryPlu
     private readonly MovieTeaserStorage $movies,
     #[Autowire(service: 'tmdb.tv_teaser_storage')]
     private readonly TvTeaserStorage $tv,
-    #[Autowire(service: 'tmdb.teaser_importer')]
-    private readonly TeaserImporter $importer,
+    #[Autowire(service: 'tmdb.teasers')]
+    private readonly Teasers $teasers,
     private readonly TimeInterface $time,
   ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
@@ -54,10 +53,8 @@ final class RefreshTeaser extends QueueWorkerBase implements ContainerFactoryPlu
       return;
     }
 
-    $request = new FullRequest($this->importer, $bundle, $id, $lang);
-
     try {
-      $storage->saveMultiple($request->fetchTeaser());
+      $storage->saveMultiple($this->teasers->fetch($bundle, $id, $lang));
     }
     catch (TmdbApiException $e) {
       if ($e->getCode() !== TmdbApiException::STATUS_RESOURCE_NOT_FOUND) {

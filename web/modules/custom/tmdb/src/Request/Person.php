@@ -1,52 +1,42 @@
 <?php
 
-namespace Drupal\tmdb\CacheableTmdbRequest;
+namespace Drupal\tmdb\Request;
 
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
+use Drupal\tmdb\Api;
 use Drupal\tmdb\TeaserImporter;
 use Drupal\tmdb\TmdbLocalStorageFilePath;
 
-class Person extends CacheableTmdbRequest {
+final readonly class Person extends Request {
 
-  /**
-   * @param TeaserImporter $importer
-   * @param int $tmdb_id
-   * @param \Drupal\mvs\enum\Language $lang
-   */
   public function __construct(
-    private readonly TeaserImporter $importer,
-    private readonly int $tmdb_id,
-    private readonly Language $lang,
+    private TeaserImporter $importer,
+    private int $tmdb_id,
+    private Language $lang,
   ) {
   }
 
-  /**
-   * @inheritDoc
-   */
-  protected function request(): array {
+  #[\Override]
+  public function fetch(Api $api): array {
     $params = [
       'language' => $this->lang->name,
       'append_to_response' => 'movie_credits,tv_credits,images',
     ];
 
-    return $this->connect->getPeopleApi()->getPerson($this->tmdb_id, $params);
+    return $api->client()->getPeopleApi()->getPerson($this->tmdb_id, $params);
   }
 
-  /**
-   * @inheritDoc
-   */
-  protected function getStorageFilePath(): TmdbLocalStorageFilePath {
+  #[\Override]
+  public function path(): TmdbLocalStorageFilePath {
     return new TmdbLocalStorageFilePath(
       'person',
       "{$this->tmdb_id}_{$this->lang->name}",
     );
   }
 
-  /**
-   * @inheritDoc
-   */
-  protected function massageBeforeSave(array $data): array {
+  #[\Override]
+  public function prepare(array $data): array {
     $movie_credits = $data['movie_credits'] ?? [];
     $tv_credits = $data['tv_credits'] ?? [];
 
@@ -76,7 +66,7 @@ class Person extends CacheableTmdbRequest {
       'place_of_birth' => $data['place_of_birth'],
     ];
 
-    if ($images = $this->allowedFieldsFilter($data['images']['profiles'] ?? [], ['file_path'])) {
+    if ($images = $data['images']['profiles'] ?? []) {
       $filtered['images'] = array_column($images, 'file_path');
     }
 

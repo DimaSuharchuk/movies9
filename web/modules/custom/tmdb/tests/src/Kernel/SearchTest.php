@@ -6,7 +6,9 @@ use Drupal\Core\Site\Settings;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mvs\DateHelper;
 use Drupal\mvs\enum\Language;
-use Drupal\tmdb\CacheableTmdbRequest\Search;
+use Drupal\tmdb\Api;
+use Drupal\tmdb\RequestExecutor;
+use Drupal\tmdb\Request\Search;
 use Drupal\tmdb\enum\TmdbSearchType;
 use Drupal\tmdb\storage\MovieTeaserStorage;
 use Drupal\tmdb\storage\SearchStorage;
@@ -47,35 +49,13 @@ final class SearchTest extends KernelTestBase {
     $time = $this->container->get('datetime.time');
     $cache = $this->cache;
     $type = TmdbSearchType::persons;
-    $request = new class(
-      $this->importer,
-      $cache,
-      new DateHelper($this->container->get('date.formatter')),
-      $type,
-      Language::uk,
-      'м',
-    ) extends Search {
-
-      public int $calls = 0;
-      public Client $client;
-
-      protected function createClient(): Client {
-        return $this->client;
-      }
-
-      protected function request(): array {
-        $this->calls++;
-
-        return [
-          'total_pages' => 2,
-          'total_results' => 21,
-          'results' => [],
-        ];
-      }
-
-    };
-    $request->client = $this->createStub(Client::class);
-    $logger = new NullLogger();
+    $api = $this->createMock(SearchApi::class);
+    $api->expects($this->exactly(4))->method('searchPersons')->willReturn([
+      'total_pages' => 2,
+      'total_results' => 21,
+      'results' => [],
+    ]);
+    $request = $this->search('м', Language::uk);
     $storage = $this->createMock(TmdbLocalStorage::class);
     $storage->expects($this->exactly(2))->method('load')->willReturn(
       ['total_pages' => 2, 'total_results' => 21, 'results' => []],
@@ -84,35 +64,26 @@ final class SearchTest extends KernelTestBase {
     $storage->expects($this->exactly(4))->method('save')->willReturn(TRUE, TRUE, FALSE, TRUE);
     $storage->expects($this->exactly(3))->method('deletePages');
 
-    $result = $request->response($storage, $logger);
+    $result = $this->execute($api, $storage, $request);
     $this->assertSame(1, $result['page']);
     $this->assertSame(2, $result['total_pages']);
-    $this->assertSame(1, $request->calls);
     $expires = $db->select('tmdb_search_index', 's')->fields('s', ['expires'])->execute()->fetchField();
     $this->assertSame($time->getRequestTime() + 30 * 86400, (int) $expires);
     $this->assertTrue($cache->fresh('м', Language::uk, $type));
     $this->assertFalse($cache->fresh('м', Language::en, $type));
     $this->assertFalse($cache->fresh('м', Language::uk, TmdbSearchType::multi));
 
-    drupal_static_reset();
-    $request->response($storage, $logger);
-    $this->assertSame(1, $request->calls);
+    $this->execute($api, $storage, $request);
 
     // Fresh metadata with a missing file must trigger another request.
-    drupal_static_reset();
-    $request->response($storage, $logger);
-    $this->assertSame(2, $request->calls);
+    $this->execute($api, $storage, $request);
 
     // At expiration skip the file. A failed write must not renew the TTL.
     $db->update('tmdb_search_index')->fields(['expires' => $time->getRequestTime()])->execute();
-    drupal_static_reset();
-    $request->response($storage, $logger);
-    $this->assertSame(3, $request->calls);
+    $this->execute($api, $storage, $request);
     $this->assertFalse($cache->fresh('м', Language::uk, $type));
 
-    drupal_static_reset();
-    $request->response($storage, $logger);
-    $this->assertSame(4, $request->calls);
+    $this->execute($api, $storage, $request);
     $this->assertTrue($cache->fresh('м', Language::uk, $type));
     $renewed = $db->select('tmdb_search_index', 's')->fields('s', ['expires'])->execute()->fetchField();
     $this->assertSame((int) $expires, (int) $renewed);
@@ -137,9 +108,8 @@ final class SearchTest extends KernelTestBase {
 
     // Simulate separate requests after deleting and retyping the last letter.
     foreach (['матрикс', 'матриксп', 'матрикс', 'матриксп'] as $phrase) {
-      drupal_static_reset();
-      $request = $this->search($api, $phrase, Language::uk);
-      $result = $request->response($storage, new NullLogger());
+      $request = $this->search($phrase, Language::uk);
+      $result = $this->execute($api, $storage, $request);
       $this->assertSame($phrase === 'матрикс' ? 4 : 0, $result['total_results']);
       $this->assertTrue($this->cache->fresh($phrase, Language::uk, TmdbSearchType::persons));
     }
@@ -150,21 +120,31 @@ final class SearchTest extends KernelTestBase {
     $api->expects($this->once())->method('searchPersons')
       ->with('matrix', ['language' => 'en', 'page' => 2, 'include_adult' => TRUE])
       ->willReturn(['total_pages' => 3, 'total_results' => 41, 'results' => []]);
-    $request = $this->search($api, 'matrix', Language::en, 2);
+    $request = $this->search('matrix', Language::en, 2);
     $storage = $this->createMock(TmdbLocalStorage::class);
     $storage->expects($this->once())->method('save')
       ->with($this->callback(fn ($path) => str_ends_with((string) $path, '/2.bin')), $this->anything())
       ->willReturn(TRUE);
     $storage->expects($this->never())->method('deletePages');
 
-    $result = $request->response($storage, new NullLogger());
+    $result = $this->execute($api, $storage, $request);
     $this->assertSame(2, $result['page']);
     $this->assertSame(3, $result['total_pages']);
     $this->assertFalse($this->cache->fresh('matrix', Language::en, TmdbSearchType::persons));
   }
 
-  private function search(SearchApi $api, string $phrase, Language $lang, int $page = 1): Search {
-    $request = new class(
+  private function execute(SearchApi $search, TmdbLocalStorage $storage, Search $request): ?array {
+    $client = $this->createStub(Client::class);
+    $client->method('getSearchApi')->willReturn($search);
+    $api = $this->createStub(Api::class);
+    $api->method('client')->willReturn($client);
+
+    // Each submission is a separate HTTP request.
+    return new RequestExecutor($api, $storage, new NullLogger())->execute($request);
+  }
+
+  private function search(string $phrase, Language $lang, int $page = 1): Search {
+    return new Search(
       $this->importer,
       $this->cache,
       new DateHelper($this->container->get('date.formatter')),
@@ -172,19 +152,7 @@ final class SearchTest extends KernelTestBase {
       $lang,
       $phrase,
       $page,
-    ) extends Search {
-
-      public Client $client;
-
-      protected function createClient(): Client {
-        return $this->client;
-      }
-
-    };
-    $request->client = $this->createStub(Client::class);
-    $request->client->method('getSearchApi')->willReturn($api);
-
-    return $request;
+    );
   }
 
 }

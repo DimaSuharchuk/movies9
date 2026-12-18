@@ -1,6 +1,10 @@
 search:
   js:
-    js/search.js: { }
+    js/search.js: {}
+  dependencies:
+    - core/drupal
+    - core/once
+    - core/drupal.htmx
 
 catalog:
   js:

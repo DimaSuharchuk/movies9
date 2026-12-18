@@ -3,12 +3,11 @@
 namespace Drupal\mvs;
 
 use Drupal\Core\Lock\LockBackendInterface;
-use Drupal\mvs\enum\EntityBundle;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\tmdb\TmdbApiAdapter;
 
-readonly class EntityHelper {
+final readonly class EntityHelper {
 
   public function __construct(
     private EntityFinder $finder,
@@ -29,7 +28,7 @@ readonly class EntityHelper {
    *   Node ID if node for all languages has been successfully created.
    */
   public function prepareNode(NodeBundle $bundle, int $tmdb_id, bool $approved_status = FALSE): ?int {
-    $node_id = $this->findNodeId($bundle, $tmdb_id);
+    $node_id = $this->finder->nodeId($bundle, $tmdb_id);
 
     if ($node_id) {
       return $node_id;
@@ -56,24 +55,16 @@ readonly class EntityHelper {
     if (!$this->lock->acquire($key)) {
       $this->lock->wait($key);
 
-      return $this->findNodeId($bundle, $tmdb_id);
+      return $this->finder->nodeId($bundle, $tmdb_id);
     }
 
     try {
-      return $this->findNodeId($bundle, $tmdb_id)
+      return $this->finder->nodeId($bundle, $tmdb_id)
         ?? $this->creator->createNodeMovieOrTv($bundle, $teaser, $genres, $approved_status)?->id();
     }
     finally {
       $this->lock->release($key);
     }
-  }
-
-  private function findNodeId(NodeBundle $bundle, int $tmdb_id): ?int {
-    return $this->finder->findNodes()
-      ->byBundle(EntityBundle::from($bundle->name))
-      ->byTmdbId($tmdb_id)
-      ->reduce()
-      ->execute() ?: NULL;
   }
 
 }

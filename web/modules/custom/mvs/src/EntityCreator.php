@@ -3,7 +3,7 @@
 namespace Drupal\mvs;
 
 use Drupal\Core\Entity\EntityStorageException;
-use Drupal\Core\Entity\EntityTypeManager;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\imdb\Id;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
@@ -11,10 +11,10 @@ use Drupal\node\Entity\Node;
 use Drupal\tmdb\dto\MovieTeaser;
 use Drupal\tmdb\dto\TvTeaser;
 
-readonly class EntityCreator {
+final readonly class EntityCreator {
 
   public function __construct(
-    private EntityTypeManager $entity_type_manager,
+    private EntityTypeManagerInterface $entity_type_manager,
     private EntityFinder $finder,
     private NodeImdbLookup $lookup,
   ) {}
@@ -32,9 +32,7 @@ readonly class EntityCreator {
       return NULL;
     }
 
-    $genres = $this->finder->findTermsGenres()
-      ->byTmdbIds($genre_ids)
-      ->execute();
+    $genres = $this->finder->genreIds($genre_ids);
 
     $storage = $this->entity_type_manager->getStorage('node');
     /** @var \Drupal\node\Entity\Node $node */
@@ -62,13 +60,6 @@ readonly class EntityCreator {
     return $node;
   }
 
-  /**
-   * Find node by IMDb ID and set Approved status to TRUE.
-   *
-   * @param string $imdb_id
-   *
-   * @return bool
-   */
   public function updateNodeApprovedStatus(string $imdb_id): bool {
     $id = array_key_first($this->lookup->find([$imdb_id]));
 
@@ -76,25 +67,26 @@ readonly class EntityCreator {
       return FALSE;
     }
 
-    $storage = $this->entity_type_manager->getStorage('node');
+    $node = $this->entity_type_manager->getStorage('node')->load($id);
 
-    if ($node = $storage->load($id)) {
-      // Node exists and status already TRUE.
-      if ($node->{'field_approved'}->value) {
-        return TRUE;
-      }
-
-      $node->{'field_approved'} = TRUE;
-
-      try {
-        return $node->save();
-      }
-      catch (EntityStorageException) {
-        return FALSE;
-      }
+    if (!$node) {
+      return FALSE;
     }
 
-    return FALSE;
+    if ($node->get('field_approved')->value) {
+      return TRUE;
+    }
+
+    $node->set('field_approved', TRUE);
+
+    try {
+      $node->save();
+    }
+    catch (EntityStorageException) {
+      return FALSE;
+    }
+
+    return TRUE;
   }
 
 }

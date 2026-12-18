@@ -9,6 +9,7 @@ use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Url;
 use Drupal\mvs\Constant;
 use Drupal\mvs\enum\Language;
+use Drupal\mvs\OpenGraph;
 use Drupal\tmdb\TmdbApiAdapter;
 use Drupal\tmdb\enum\TmdbImageFormat;
 
@@ -41,8 +42,8 @@ final readonly class MetaTag {
       return;
     }
 
-    mvs_attach_meta_tag($attachments, 'title', $person['name']);
-    mvs_attach_meta_tag($attachments, 'type', 'profile');
+    OpenGraph::attach($attachments, 'title', $person['name']);
+    OpenGraph::attach($attachments, 'type', 'profile');
 
     $gender = match ($person['gender'] ?? NULL) {
       Constant::GENDER_MAN => 'male',
@@ -51,21 +52,21 @@ final readonly class MetaTag {
     };
 
     if ($gender) {
-      mvs_attach_meta_tag($attachments, 'gender', $gender);
+      OpenGraph::attach($attachments, 'gender', $gender);
     }
 
     if (!empty($person['profile_path'])) {
       $image = Constant::TMDB_IMAGE_BASE_URL . TmdbImageFormat::w780->name . $person['profile_path'];
-      mvs_attach_meta_tag($attachments, 'image', $image);
+      OpenGraph::attach($attachments, 'image', $image);
     }
 
     $url = Url::fromRoute('person.page', ['tmdb_id' => $id])
       ->setAbsolute()
       ->toString();
-    mvs_attach_meta_tag($attachments, 'url', $url);
+    OpenGraph::attach($attachments, 'url', $url);
 
     if (!empty($person['biography'])) {
-      mvs_attach_meta_tag($attachments, 'description', $person['biography']);
+      OpenGraph::attach($attachments, 'description', $person['biography']);
     }
   }
 

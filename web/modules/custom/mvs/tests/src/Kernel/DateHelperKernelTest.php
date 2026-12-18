@@ -106,4 +106,8 @@ class DateHelperKernelTest extends KernelTestBase {
     $this->assertEquals('', $result);
   }
 
+  public function testUnixEpoch(): void {
+    $this->assertSame('0', $this->sut->dateStringToFormat('1970-01-01T00:00:00Z', 'U'));
+  }
+
 }

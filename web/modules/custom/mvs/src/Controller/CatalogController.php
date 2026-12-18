@@ -2,9 +2,9 @@
 
 namespace Drupal\mvs\Controller;
 
-use Drupal\Core\Controller\ControllerBase;
-use Drupal\Core\Form\FormBuilderInterface;
+use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
 use Drupal\Core\Language\LanguageInterface;
+use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Render\RendererInterface;
 use Drupal\mvs\Catalog;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -15,30 +15,28 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 /**
  * Serves the catalog and its incremental batches.
  */
-final class CatalogController extends ControllerBase {
+final class CatalogController implements ContainerInjectionInterface {
 
   private const int GENRE_LIMIT = 3;
 
   public function __construct(
     private readonly Catalog $catalog,
+    private readonly LanguageManagerInterface $languages,
     private readonly RendererInterface $renderer,
   ) {}
 
-  public static function create(ContainerInterface $container): static {
-    return new static(
+  public static function create(ContainerInterface $container): CatalogController {
+    return new self(
       $container->get('mvs.catalog'),
+      $container->get('language_manager'),
       $container->get('renderer'),
     );
   }
 
   public function page(string $section, Request $request): array|JsonResponse {
-    // The header builds the AJAX search form. Skip the catalog on submission.
-    if ($request->isMethod('POST') && $request->query->has(FormBuilderInterface::AJAX_FORM_REQUEST)) {
-      return [];
-    }
-
-    $langcode = $this->languageManager()->getCurrentLanguage(LanguageInterface::TYPE_CONTENT)->getId();
+    $langcode = $this->languages->getCurrentLanguage(LanguageInterface::TYPE_CONTENT)->getId();
     $genres = $this->catalog->genres($section, $langcode);
+
     // Keep bookmarked links from the previous exposed genre filter working.
     $requested = $request->query->has('genres')
       ? self::ids($request->query->get('genres'))
@@ -63,9 +61,11 @@ final class CatalogController extends ControllerBase {
     $isBatch = $request->isMethod('POST') && $request->request->has('seen');
     $seen = $isBatch ? self::ids($request->request->get('seen')) : [];
     $batch = $this->catalog->batch($section, $langcode, $selected, $seen);
+
     if ($isBatch) {
       $response = new JsonResponse();
       $response->setEncodingOptions(JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
       return $response->setData([
         'html' => (string) $this->renderer->renderRoot($batch['items']),
         'ids' => $batch['ids'],
@@ -90,16 +90,24 @@ final class CatalogController extends ControllerBase {
     if ($value === '') {
       return [];
     }
+
     $ids = explode(',', $value, 5001);
+
     if (count($ids) > 5000) {
       throw new BadRequestHttpException();
     }
+
+    $unique = [];
+
     foreach ($ids as $id) {
       if (!preg_match('/^[1-9][0-9]{0,9}$/D', $id)) {
         throw new BadRequestHttpException();
       }
+
+      $unique[$id] = (int) $id;
     }
-    return array_unique(array_map('intval', $ids));
+
+    return array_values($unique);
   }
 
 }

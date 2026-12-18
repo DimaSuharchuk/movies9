@@ -1,126 +1,93 @@
-(function () {
-  const searchWrapper = document.getElementById("search-wrapper");
-  if (!searchWrapper) {
-    return;
-  }
+((Drupal, once) => {
+  Drupal.behaviors.moviesSearch = {
+    attach(context) {
+      once('movies-search', '#search-form', context).forEach(initSearch);
+    },
+  };
 
-  const input = searchWrapper.querySelector('input[name="query"]');
-  const submit = searchWrapper.querySelector("#submit-search");
-  const reset = searchWrapper.querySelector("#reset-search-input");
-  const searchTypeMenu = searchWrapper.querySelector("#search-type-menu");
-  const searchTypeSummary = searchTypeMenu.querySelector("summary");
-  const defaultSearchType = searchTypeMenu.querySelector('input[value="multi"]');
-  const searchResults = searchWrapper.querySelector("#search-results");
-  let typeSearchPending = false;
+  function initSearch(form) {
+    const input = form.elements.query;
+    const reset = form.querySelector('#reset-search-input');
+    const menu = form.querySelector('#search-type-menu');
+    const summary = menu.querySelector('summary');
+    const results = form.querySelector('#search-results');
 
-  /*
-   * Input field events.
-   */
-  input.addEventListener("input", () => {
-    reset.classList.toggle("active", input.value !== "");
-  });
-
-  input.addEventListener("keydown", e => {
-    if (e.key === "Escape") {
-      hideSearchResults();
-      input.blur();
-    }
-  });
-
-  input.addEventListener("focus", () => {
-    showSearchResults();
-  });
-
-  submit.addEventListener("click", showSearchResults);
-
-  searchTypeMenu.addEventListener("change", e => {
-    updateSearchTypeSummary(e.target);
-    if (input.value.trim()) {
-      searchTypeSummary.focus();
-      searchTypeMenu.open = false;
-      typeSearchPending = true;
-      submitTypeSearch();
-    }
-  });
-
-  const submitObserver = new MutationObserver(submitTypeSearch);
-  submitObserver.observe(submit, {attributes: true, attributeFilter: ["disabled"]});
-
-  searchTypeMenu.addEventListener("click", e => {
-    if (e.detail > 0 && e.target.matches('input[type="radio"]')) {
-      searchTypeSummary.focus();
-      searchTypeMenu.open = false;
-    }
-  });
-
-  searchTypeMenu.addEventListener("keydown", e => {
-    if (e.key === "Escape" && searchTypeMenu.open) {
-      searchTypeSummary.focus();
-      searchTypeMenu.open = false;
-    }
-  });
-
-  searchTypeMenu.addEventListener("focusout", e => {
-    if (e.relatedTarget && !searchTypeMenu.contains(e.relatedTarget)) {
-      searchTypeMenu.open = false;
-    }
-  });
-
-  /*
-   * Reset button events.
-   */
-  reset.addEventListener("click", () => {
-    typeSearchPending = false;
-    input.value = "";
-    input.blur();
-    defaultSearchType.checked = true;
-    updateSearchTypeSummary(defaultSearchType);
-    searchResults.innerHTML = "";
-    hideResetButton();
-  });
-
-  /*
-   * Document events.
-   */
-  document.body.addEventListener("click", e => {
-    if (!searchTypeMenu.contains(e.target)) {
-      searchTypeMenu.open = false;
+    function showResults() {
+      results.style.display = 'block';
     }
 
-    if (searchWrapper.contains(e.target)) {
-      return;
+    function hideResults() {
+      results.style.display = 'none';
     }
 
-    if (searchResults.innerHTML.length > 0) {
-      hideSearchResults();
+    function selectType(option) {
+      summary.textContent = option.labels[0].textContent.trim();
+      menu.open = false;
     }
-  });
 
-  /*
-   * Custom functions.
-   */
-  function hideSearchResults() {
-    searchResults.style.display = "none";
-  }
+    input.addEventListener('input', () => {
+      reset.classList.toggle('active', input.value !== '');
+    });
 
-  function showSearchResults() {
-    searchResults.style.display = "block";
-  }
+    input.addEventListener('focus', showResults);
+    form.addEventListener('submit', showResults);
 
-  function hideResetButton() {
-    reset.classList.remove("active");
-  }
+    menu.addEventListener('change', event => {
+      selectType(event.target);
+      summary.focus();
 
-  function updateSearchTypeSummary(option) {
-    searchTypeSummary.textContent = option.labels[0].textContent.trim();
-  }
-
-  function submitTypeSearch() {
-    if (typeSearchPending && !submit.disabled) {
-      typeSearchPending = false;
       if (input.value.trim()) {
-        submit.click();
+        form.requestSubmit();
       }
-    }
+    });
+
+    menu.addEventListener('click', event => {
+      if (event.detail && event.target.matches('input:checked')) {
+        menu.open = false;
+      }
+    });
+
+    menu.addEventListener('focusout', event => {
+      if (event.relatedTarget && !menu.contains(event.relatedTarget)) {
+        menu.open = false;
+      }
+    });
+
+    form.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') {
+        return;
+      }
+
+      if (menu.open) {
+        menu.open = false;
+        summary.focus();
+      }
+      else {
+        hideResults();
+        input.blur();
+      }
+    });
+
+    reset.addEventListener('click', () => {
+      form.dispatchEvent(new Event('htmx:abort'));
+      input.value = '';
+      input.blur();
+      const option = menu.querySelector('input[value="multi"]');
+      option.checked = true;
+      selectType(option);
+      results.replaceChildren();
+      reset.classList.remove('active');
+      hideResults();
+    });
+
+    document.addEventListener('click', event => {
+      if (!menu.contains(event.target)) {
+        menu.open = false;
+      }
+
+      if (!form.contains(event.target)) {
+        hideResults();
+      }
+    });
   }
-})();
+})(Drupal, once);

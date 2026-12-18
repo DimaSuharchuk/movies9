@@ -120,6 +120,19 @@ class EntityHelperKernelTest extends KernelTestBase {
     $this->assertSame($nid, $this->sut->prepareNode($bundle, $tmdb_id, TRUE));
   }
 
+  public function testIndependentLookups(): void {
+    $finder = $this->container->get('entity_finder');
+    $this->assertNull($finder->randomApprovedId());
+    $id = $this->sut->prepareNode(NodeBundle::movie, 999999, TRUE);
+
+    $this->assertSame(1, $finder->countNodes(approved: TRUE));
+    $this->assertSame(0, $finder->countNodes(NodeBundle::tv));
+    $this->assertSame($id, $finder->randomApprovedId());
+    $this->assertNull($finder->nodeId(NodeBundle::tv, 999999));
+    $this->assertSame($id, $finder->nodeId(NodeBundle::movie, 999999));
+    $this->assertSame(1, $finder->countNodes());
+  }
+
   public function testTeaserMigration(): void {
     $this->installSchema('tmdb', ['tmdb_movie_teaser', 'tmdb_tv_teaser']);
 

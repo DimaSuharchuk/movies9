@@ -132,6 +132,7 @@ final class MediaTabsBuilder {
       return [
         '#type' => 'html_tag',
         '#tag' => 'div',
+        '#attributes' => ['class' => ['container']],
         '#value' => $this->t('Unfortunately, there are no trailers.'),
       ];
     }

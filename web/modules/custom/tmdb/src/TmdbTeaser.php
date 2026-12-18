@@ -4,6 +4,7 @@ namespace Drupal\tmdb;
 
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Cache\Cache;
+use Drupal\Core\Htmx\Htmx;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
 use Drupal\imdb\ImdbRating;
@@ -29,72 +30,41 @@ class TmdbTeaser {
   ) {
   }
 
-  /**
-   * Wrap TMDb teasers for right AJAX calls.
-   * Use the high-level method for fields: "Recommendations" and "Similar".
-   *
-   * @param TmdbLocalStorageType $storage_type
-   * @param int $node_id
-   * @param int[] $ids
-   *   TMDb IDs in display order.
-   * @param NodeBundle $bundle
-   * @param Language $lang
-   * @param int $page
-   * @param bool $more_button
-   *
-   * @return array
-   */
-  public function buildAttachableTmdbTeasersWithWrapper(TmdbLocalStorageType $storage_type, int $node_id, array $ids, NodeBundle $bundle, Language $lang, int $page, bool $more_button = FALSE): array {
-    return [
-      '#theme' => 'tmdb_attachable_teasers_wrapper',
-      '#tmdb_attachable_teasers' => $this->buildAttachableTmdbTeasers(
-        $storage_type,
-        $node_id,
-        $ids,
-        $bundle,
-        $lang,
-        $page,
-        $more_button
-      ),
-    ];
-  }
-
-  /**
-   * Build TMDb teasers with ajax button for loading next "TMDb page".
-   *
-   * @param TmdbLocalStorageType $storage_type
-   * @param int $node_id
-   * @param int[] $ids
-   * @param NodeBundle $bundle
-   * @param Language $lang
-   * @param int $page
-   * @param bool $more_button
-   *
-   * @return array
-   */
-  public function buildAttachableTmdbTeasers(TmdbLocalStorageType $storage_type, int $node_id, array $ids, NodeBundle $bundle, Language $lang, int $page, bool $more_button = FALSE): array {
-    $render = [
+  public function suggestions(
+    TmdbLocalStorageType $type,
+    int $node_id,
+    NodeBundle $bundle,
+    Language $lang,
+    array $data,
+    int $page = 1,
+  ): array {
+    $build = [
       '#theme' => 'tmdb_attachable_teasers',
-      '#items' => $this->buildTmdbTeasers($ids, $bundle, $lang),
-      '#page' => $page,
+      '#items' => $this->buildTmdbTeasers($data['results'] ?? [], $bundle, $lang),
     ];
 
-    if ($more_button) {
-      $route = $storage_type === TmdbLocalStorageType::recommendations ? 'mvs.recommendations' : 'mvs.similar';
-      $render['#more_button'] = [
-        '#type' => 'link',
-        '#title' => $this->t('Load more'),
-        '#url' => Url::fromRoute($route, [
-          'nid' => $node_id,
-          'page' => ++$page,
-        ]),
-        '#attributes' => [
-          'class' => ['use-ajax'],
-        ],
-      ];
+    if (($data['total_pages'] ?? 1) <= $page) {
+      return $build;
     }
 
-    return $render;
+    $url = Url::fromRoute("mvs.$type->value", [
+      'nid' => $node_id,
+      'page' => $page + 1,
+    ]);
+    $build['#more_button'] = [
+      '#type' => 'link',
+      '#title' => $this->t('Load more'),
+      '#url' => $url,
+    ];
+
+    (new Htmx())
+      ->get($url)
+      ->target('closest .more-button-wrapper')
+      ->swap('outerHTML')
+      ->sync('.field-tabs:drop')
+      ->applyTo($build['#more_button']);
+
+    return $build;
   }
 
   /**

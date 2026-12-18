@@ -2,6 +2,7 @@
 
 namespace Drupal\tmdb\builder;
 
+use Drupal\Core\Htmx\Htmx;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
 use Drupal\mvs\enum\Language;
@@ -36,7 +37,7 @@ final class MediaTabsBuilder {
       'similar' => !empty($data['similar']['results']),
     ];
     $links = [
-      '#attached' => ['library' => ['core/drupal.ajax', 'tmdb/extra-tabs']],
+      '#attached' => ['library' => ['tmdb/extra-tabs']],
     ];
 
     foreach ($tabs as $tab => $visible) {
@@ -44,19 +45,23 @@ final class MediaTabsBuilder {
         continue;
       }
 
+      $url = $this->url($node, $tab);
       $links[$tab] = [
         '#type' => 'link',
         '#title' => $this->t(ucfirst($tab), [], ['context' => 'Extra tabs']),
-        '#url' => $this->url($node, $tab),
-        '#attributes' => ['class' => ['use-ajax']],
+        '#url' => $url,
       ];
+
+      $this->request($url)
+        ->sync('.field-tabs:replace')
+        ->applyTo($links[$tab]);
     }
 
     return $links;
   }
 
   private function url(NodeInterface $node, string $tab): Url {
-    return Url::fromRoute('mvs.node_tabs_ajax_handler', [
+    return Url::fromRoute('mvs.tab', [
       'node_id' => $node->id(),
       'tab' => $tab,
     ], ['language' => $node->language()]);
@@ -67,13 +72,20 @@ final class MediaTabsBuilder {
       return $this->wrap('videos', $this->videos($data['videos'] ?? [], $lang));
     }
 
-    $url = $this->url($node, 'seasons')->setOption('query', ['initial' => 1]);
+    $initial = $this->wrap('seasons', []);
+    $this->request($this->url($node, 'seasons'))
+      ->trigger('revealed rootMargin:160px')
+      ->sync('.field-tabs:drop')
+      ->applyTo($initial);
 
-    return $this->wrap('seasons', [
-      '#type' => 'container',
-      '#attributes' => ['data-initial-season' => $url->toString()],
-      '#attached' => ['library' => ['tmdb/initial_season']],
-    ]);
+    return $initial;
+  }
+
+  private function request(Url $url): Htmx {
+    return (new Htmx())
+      ->get($url)
+      ->target('#js-replaceable-block')
+      ->swap('outerHTML');
   }
 
   public function build(NodeInterface $node, string $tab, Language $lang): array {
@@ -110,15 +122,10 @@ final class MediaTabsBuilder {
     $type = $tab === 'related' ? TmdbLocalStorageType::recommendations : TmdbLocalStorageType::similar;
     $page = $data[$type->value] ?? [];
 
-    return $this->wrap($type->value, $this->teasers->buildAttachableTmdbTeasersWithWrapper(
-      $type,
-      $node->id(),
-      $page['results'] ?? [],
-      $bundle,
-      $lang,
-      1,
-      ($page['total_pages'] ?? 1) > 1,
-    ));
+    return $this->wrap($type->value, [
+      '#theme' => 'tmdb_attachable_teasers_wrapper',
+      '#tmdb_attachable_teasers' => $this->teasers->suggestions($type, $node->id(), $bundle, $lang, $page),
+    ]);
   }
 
   private function videos(array $videos, Language $lang): array {

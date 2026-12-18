@@ -2,64 +2,45 @@
 
 namespace Drupal\mvs\Controller;
 
-use Drupal\Core\Ajax\AjaxResponse;
-use Drupal\Core\Ajax\AppendCommand;
-use Drupal\Core\Ajax\HtmlCommand;
-use Drupal\Core\Ajax\RemoveCommand;
-use Drupal\Core\Ajax\ReplaceCommand;
+use Drupal\Core\DependencyInjection\AutowireTrait;
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
-use Drupal\node\Entity\Node;
+use Drupal\node\NodeInterface;
 use Drupal\tmdb\builder\MediaTabsBuilder;
 use Drupal\tmdb\builder\SeasonBuilder;
 use Drupal\tmdb\enum\TmdbLocalStorageType;
 use Drupal\tmdb\TmdbApiAdapter;
 use Drupal\tmdb\TmdbTeaser;
-use Symfony\Component\DependencyInjection\ContainerInterface;
-use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\Response;
 
 final readonly class Tabs implements ContainerInjectionInterface {
 
+  use AutowireTrait;
+
   public function __construct(
     private LanguageManagerInterface $languages,
+    #[Autowire(service: 'tmdb.media_tabs')]
     private MediaTabsBuilder $tabs,
+    #[Autowire(service: 'tmdb.season_builder')]
     private SeasonBuilder $seasons,
+    #[Autowire(service: 'tmdb.adapter')]
     private TmdbApiAdapter $adapter,
+    #[Autowire(service: 'tmdb.tmdb_teaser')]
     private TmdbTeaser $teasers,
   ) {}
 
-  #[\Override]
-  public static function create(ContainerInterface $container): Tabs {
-    return new self(
-      $container->get('language_manager'),
-      $container->get('tmdb.media_tabs'),
-      $container->get('tmdb.season_builder'),
-      $container->get('tmdb.adapter'),
-      $container->get('tmdb.tmdb_teaser'),
-    );
+  public function tab(NodeInterface $node_id, string $tab): array {
+    return $this->tabs->build($node_id, $tab, Language::content($this->languages));
   }
 
-  public function tab(Request $request, Node $node_id, string $tab): AjaxResponse {
-    // Ignore a late initial response if the visitor switched tabs.
-    $initial = $tab === 'seasons' && $request->query->getBoolean('initial');
-    $selector = $initial
-      ? '#js-replaceable-block:has([data-initial-season])'
-      : '#js-replaceable-block';
-    $content = $this->tabs->build($node_id, $tab, Language::content($this->languages));
-
-    return (new AjaxResponse())->addCommand(new ReplaceCommand($selector, $content));
+  public function season(NodeInterface $node_id, int $season): array {
+    return $this->seasons->build($node_id, $season, Language::content($this->languages));
   }
 
-  public function season(Node $node_id, int $season): AjaxResponse {
-    $content = $this->seasons->build($node_id, $season, Language::content($this->languages));
-
-    return (new AjaxResponse())->addCommand(new HtmlCommand('#js-replaceable-block', $content));
-  }
-
-  public function more(Node $nid, int $page, string $type): AjaxResponse {
-    $response = new AjaxResponse();
+  public function more(NodeInterface $nid, int $page, string $type): array|Response {
     $bundle = NodeBundle::from($nid->bundle());
     $id = (int) $nid->field_tmdb_id->value;
     $lang = Language::content($this->languages);
@@ -70,22 +51,10 @@ final readonly class Tabs implements ContainerInjectionInterface {
 
     // Leave the button available for another attempt if TMDb failed.
     if (!$data) {
-      return $response;
+      return new Response('', Response::HTTP_NO_CONTENT);
     }
 
-    $items = $this->teasers->buildAttachableTmdbTeasers(
-      $storage,
-      $nid->id(),
-      $data['results'],
-      $bundle,
-      $lang,
-      $page,
-      $data['total_pages'] > $page,
-    );
-    $response->addCommand(new RemoveCommand('.more-button-wrapper'));
-    $response->addCommand(new AppendCommand('.append-place', $items));
-
-    return $response;
+    return $this->teasers->suggestions($storage, $nid->id(), $bundle, $lang, $data, $page);
   }
 
 }

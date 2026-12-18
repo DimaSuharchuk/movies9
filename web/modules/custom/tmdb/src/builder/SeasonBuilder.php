@@ -2,6 +2,7 @@
 
 namespace Drupal\tmdb\builder;
 
+use Drupal\Core\Htmx\Htmx;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
 use Drupal\mvs\DateHelper;
@@ -42,7 +43,7 @@ final class SeasonBuilder {
     $rating = $this->rating($metadata, 'season');
 
     if ($metadata['next'] !== NULL) {
-      // The outer page URL can use a different language from this AJAX tab.
+      // The outer page URL can use a different language from this tab.
       $rating['#attributes']['data-season-metadata'] = "$lang->value/{$node->id()}/$season_number";
       $rating['#attached']['library'][] = 'tmdb/tmdb_field_post_update';
     }
@@ -73,17 +74,29 @@ final class SeasonBuilder {
     $tabs = [];
 
     for ($season = 1; $season <= $count; $season++) {
-      $tabs[] = [
+      $url = Url::fromRoute('mvs.season', [
+        'node_id' => $node_id,
+        'season' => $season,
+      ]);
+      $link = [
         '#type' => 'link',
         '#title' => $this->t('@i season', ['@i' => $season], ['context' => 'Seasons tabs']),
-        '#url' => Url::fromRoute('mvs.season_tabs_ajax_handler', [
-          'node_id' => $node_id,
-          'season' => $season,
-        ]),
-        '#attributes' => [
-          'class' => $season === $current ? ['use-ajax', 'active'] : ['use-ajax'],
-        ],
+        '#url' => $url,
       ];
+
+      if ($season === $current) {
+        $link['#attributes']['class'][] = 'active';
+        $link['#attributes']['aria-current'] = 'true';
+      }
+
+      (new Htmx())
+        ->get($url)
+        ->target('closest .field-seasons')
+        ->swap('innerHTML')
+        ->sync('.field-tabs:replace')
+        ->applyTo($link);
+
+      $tabs[] = $link;
     }
 
     return $tabs;

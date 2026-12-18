@@ -49,9 +49,7 @@ final class Theme {
       ],
       'tmdb_attachable_teasers' => [
         'variables' => [
-          'type' => NULL,
           'items' => NULL,
-          'page' => NULL,
           'more_button' => NULL,
         ],
       ],

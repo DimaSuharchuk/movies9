@@ -39,7 +39,7 @@ mvs.random:
   options:
     no_cache: TRUE
 
-mvs.node_tabs_ajax_handler:
+mvs.tab:
   path: '/node/{node_id}/{tab}'
   defaults:
     _controller: '\Drupal\mvs\Controller\Tabs::tab'
@@ -48,23 +48,26 @@ mvs.node_tabs_ajax_handler:
     tab: 'seasons|trailers|cast|crew|collection|related|similar'
     _entity_access: 'node_id.view'
     node_id: '[1-9][0-9]{0,9}'
+  methods: [GET]
   options:
+    _htmx_route: TRUE
     parameters:
       node_id:
         type: entity:node
         bundle: [movie, tv]
 
-mvs.season_tabs_ajax_handler:
+mvs.season:
   path: '/node/{node_id}/season/{season}'
   defaults:
-    _title: 'Rebuild season block'
     _controller: '\Drupal\mvs\Controller\Tabs::season'
   requirements:
     _permission: 'access content'
     _entity_access: 'node_id.view'
     node_id: '[1-9][0-9]{0,9}'
     season: '[0-9]{1,5}'
+  methods: [GET]
   options:
+    _htmx_route: TRUE
     parameters:
       node_id:
         type: entity:node
@@ -81,7 +84,9 @@ mvs.recommendations:
     _entity_access: 'nid.view'
     nid: '[1-9][0-9]{0,9}'
     page: '[1-9][0-9]{0,2}'
+  methods: [GET]
   options:
+    _htmx_route: TRUE
     parameters:
       nid:
         type: entity:node
@@ -98,7 +103,9 @@ mvs.similar:
     _entity_access: 'nid.view'
     nid: '[1-9][0-9]{0,9}'
     page: '[1-9][0-9]{0,2}'
+  methods: [GET]
   options:
+    _htmx_route: TRUE
     parameters:
       nid:
         type: entity:node

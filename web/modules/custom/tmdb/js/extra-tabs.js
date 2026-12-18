@@ -1,51 +1,56 @@
-(Drupal => {
+((Drupal, once) => {
   Drupal.behaviors.extraTabs = {
-    attach: context => {
-      const wrapper = context.querySelector(".field-tabs:not(.processed)");
-
-      if (!wrapper) {
-        return;
-      }
-
-      // Once.
-      wrapper.classList.add("processed");
-
-      const tabs = wrapper.querySelectorAll(".field-tabs a");
-
-      // Set class "active" to first tab by default.
-      if (tabs[0]) {
-        tabs[0].classList.add("active");
-      }
-
-      // Add class "active" to clicked tab.
-      tabs.forEach(tab => {
-        tab.addEventListener("click", () => {
-          // Remove class "active" from sibling tabs.
-          for (const tab of tabs) tab.classList.remove("active");
-          // Add class "active" to clicked tab.
-          tab.classList.add("active");
-
-          /**
-           * Scroll to node block.
-           */
-          const headerHeight = context.querySelector("#page header").offsetHeight;
-          const staticSections = context.querySelectorAll(".node section");
-          const scrollTo = staticSections[0].offsetHeight + headerHeight;
-          // Set 100vh min height to second section for successfully scrolling,
-          // even the height of section less than 100vh.
-          staticSections[1].style.minHeight = "100vh";
-          setTimeout(() => {
-            // Scroll.
-            window.scrollTo({
-              top: scrollTo,
-              behavior: 'smooth'
-            });
-            // Return min height to prev value.
-            staticSections[1].style.minHeight = "auto";
-          }, 300);
-        });
-      });
+    attach(context) {
+      once('extra-tabs', '.field-tabs', context).forEach(initTabs);
     },
   };
 
-})(Drupal);
+  function initTabs(tabs) {
+    const article = tabs.closest('article');
+    const links = tabs.querySelectorAll('a');
+
+    function activate(current) {
+      for (const link of links) {
+        link.classList.toggle('active', link === current);
+        link.ariaCurrent = link === current ? 'true' : null;
+      }
+    }
+
+    activate(links[0]);
+
+    // Keep the current panel and its controls when a request fails.
+    article.addEventListener('htmx:before:response', event => {
+      const { response, sourceElement } = event.detail.ctx;
+
+      if (!sourceElement.dataset.hxSync?.startsWith('.field-tabs:')) {
+        return;
+      }
+
+      if (!response.raw.ok || response.raw.redirected) {
+        event.preventDefault();
+        allowRetry(event);
+      }
+    });
+
+    // The initial season loads only once. Allow a manual retry on failure.
+    function allowRetry(event) {
+      const { sourceElement, request } = event.detail.ctx;
+
+      if (sourceElement.id === 'js-replaceable-block' && !request.signal.aborted) {
+        activate(null);
+      }
+    }
+
+    article.addEventListener('htmx:error', allowRetry);
+
+    tabs.addEventListener('htmx:after:swap', event => {
+      const link = event.detail.ctx.sourceElement;
+      activate(link);
+
+      const panel = article.querySelector(link.dataset.hxTarget);
+      const header = document.querySelector('#page header');
+      panel.style.scrollMarginTop = (header?.offsetHeight ?? 0) + 'px';
+      panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+})(Drupal, once);

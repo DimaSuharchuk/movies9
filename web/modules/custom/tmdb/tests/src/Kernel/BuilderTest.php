@@ -2,9 +2,12 @@
 
 namespace Drupal\Tests\tmdb\Kernel;
 
+use Drupal\Core\Language\Language as DrupalLanguage;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mvs\enum\Language;
+use Drupal\mvs\enum\NodeBundle;
 use Drupal\node\NodeInterface;
+use Drupal\tmdb\enum\TmdbLocalStorageType;
 use Drupal\tmdb\TmdbApiAdapter;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -69,6 +72,40 @@ final class BuilderTest extends KernelTestBase {
 
     $fields = $builder->build($movie, ['site' => 'https://example.com/movie'], NULL, 0.0);
     $this->assertSame('example.com', $fields['site']->value['#title']);
+  }
+
+  public function testSeasonAndTabRequests(): void {
+    $series = $this->createStub(NodeInterface::class);
+    $series->method('id')->willReturn(42);
+    $series->method('bundle')->willReturn('tv');
+    $series->method('language')->willReturn(new DrupalLanguage(['id' => 'en']));
+    $tabs = $this->container->get('tmdb.media_tabs');
+
+    $initial = $tabs->initial($series, [], Language::en);
+    $links = $tabs->links($series, ['cast' => [['id' => 1]]]);
+    $cast = $links['cast']['#attributes'];
+    $this->assertStringStartsWith('revealed', $initial['#attributes']['data-hx-trigger']);
+    $this->assertSame('.field-tabs:drop', $initial['#attributes']['data-hx-sync']);
+    $this->assertSame('.field-tabs:replace', $cast['data-hx-sync']);
+    $this->assertSame('#js-replaceable-block', $cast['data-hx-target']);
+    $this->assertSame($links['seasons']['#attributes']['data-hx-get'], $initial['#attributes']['data-hx-get']);
+  }
+
+  public function testSuggestionsPager(): void {
+    $teasers = $this->container->get('tmdb.tmdb_teaser');
+    $data = ['results' => [], 'total_pages' => 3];
+
+    foreach (TmdbLocalStorageType::cases() as $type) {
+      $page = $teasers->suggestions($type, 42, NodeBundle::movie, Language::en, $data, 2);
+      $button = $page['#more_button'];
+      $this->assertSame("mvs.$type->value", $button['#url']->getRouteName());
+      $this->assertSame(['nid' => 42, 'page' => 3], $button['#url']->getRouteParameters());
+      $this->assertSame('closest .more-button-wrapper', $button['#attributes']['data-hx-target']);
+      $this->assertSame('.field-tabs:drop', $button['#attributes']['data-hx-sync']);
+
+      $last = $teasers->suggestions($type, 42, NodeBundle::movie, Language::en, $data, 3);
+      $this->assertArrayNotHasKey('#more_button', $last);
+    }
   }
 
   public function testMovieHasNoSeasons(): void {

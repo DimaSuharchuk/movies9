@@ -47,6 +47,7 @@ final class PersonTabsBuilder {
       ->get($url)
       ->onlyMainContent()
       ->target('#person-tab')
+      ->sync('.field-tabs:replace')
       ->swap('innerHTML')
       ->applyTo($link);
 

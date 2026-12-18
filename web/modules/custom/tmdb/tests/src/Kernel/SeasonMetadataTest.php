@@ -38,6 +38,25 @@ final class SeasonMetadataTest extends KernelTestBase {
     $this->assertSame(7.6, $result['ratings']['season']);
   }
 
+  public function testMissingEpisodeRatings(): void {
+    $adapter = $this->createMock(TmdbApiAdapter::class);
+    $adapter->expects($this->never())->method('getSeason');
+    $adapter->expects($this->exactly(4))->method('getEpisodeImdbId')
+      ->willReturn('', 'invalid', 'tt1234567', 'tt7654321');
+
+    $ratings = $this->createMock(ImdbRating::class);
+    $ratings->expects($this->once())->method('getRatingMultiple')
+      ->with([5 => 'tt1234567', 8 => 'tt7654321'])
+      ->willReturn(['tt1234567' => 7.5, 'tt7654321' => 8.0]);
+
+    $episodes = array_map(static fn(int $number) => ['episode_number' => $number], [1, 3, 5, 8]);
+    $metadata = new SeasonMetadata($adapter, $ratings);
+    $result = $metadata->load(10, 1, Language::en, $episodes);
+
+    $this->assertNull($result['next']);
+    $this->assertSame([1 => 0, 3 => 0, 5 => 7.5, 8 => 8.0, 'season' => 7.75], $result['ratings']);
+  }
+
   public function testColdAndWarmSeason(): void {
     $adapter = $this->createStub(TmdbApiAdapter::class);
     $ratings = $this->createMock(ImdbRating::class);

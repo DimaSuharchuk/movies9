@@ -14,6 +14,8 @@ use Drupal\mvs\enum\NodeBundle;
 final readonly class SeriesRuntime {
 
   private const int MAX_FETCHES = 3;
+  private const int PROGRESS_TTL = 3600;
+  private const int RESULT_TTL = 86400;
 
   public function __construct(
     private TmdbApiAdapter $adapter,
@@ -26,15 +28,15 @@ final readonly class SeriesRuntime {
     return array_sum(array_column($episodes, 'runtime'));
   }
 
-  public function cacheKey(int $id, array $common): string {
+  private function cacheKey(int $id, array $common): string {
     $seasons = $common['number_of_seasons'];
     $episodes = $common['number_of_episodes'] ?? 0;
 
     return "tmdb:runtime:$id:$seasons:$episodes";
   }
 
-  public function cached(string $key): ?int {
-    return $this->cache->get($key)->data ?? NULL;
+  public function cached(int $id, array $common): ?int {
+    return $this->cache->get($this->cacheKey($id, $common))->data ?? NULL;
   }
 
   /**
@@ -48,58 +50,63 @@ final readonly class SeriesRuntime {
       return 0;
     }
 
-    $key = $this->cacheKey($id, $common);
-    $minutes = $this->cached($key);
+    $minutes = $this->cached($id, $common);
 
     if ($minutes !== NULL) {
       return $minutes;
     }
+
+    $key = $this->cacheKey($id, $common);
 
     if (!$this->lock->acquire($key, 60)) {
       return NULL;
     }
 
     try {
-      $progress = "$key:progress";
-      [$next, $minutes] = $this->cache->get($progress)->data ?? [1, 0];
-      $other = $lang === Language::uk ? Language::en : Language::uk;
-      $fetches = 0;
-      $now = $this->time->getRequestTime();
-
-      for ($number = $next; $number <= $count; $number++) {
-        // Episode runtimes are the same in both translations.
-        $season = $this->adapter->getSeason($id, $number, $lang, TRUE)
-          ?? $this->adapter->getSeason($id, $number, $other, TRUE);
-
-        if (!$season) {
-          if ($fetches >= self::MAX_FETCHES) {
-            $this->cache->set($progress, [$number, $minutes], $now + 3600);
-
-            return NULL;
-          }
-
-          $fetches++;
-          $season = $this->adapter->getSeason($id, $number, $lang);
-
-          if (!$season) {
-            return 0;
-          }
-        }
-
-        $minutes += self::seasonMinutes($season['episodes']);
-      }
-
-      $this->cache->set($key, $minutes, $now + 86400);
-
-      if ($next > 1) {
-        $this->cache->delete($progress);
-      }
-
-      return $minutes;
+      return $this->batch($key, $id, $count, $lang);
     }
     finally {
       $this->lock->release($key);
     }
+  }
+
+  private function batch(string $key, int $id, int $count, Language $lang): ?int {
+    $progress = "$key:progress";
+    [$next, $minutes] = $this->cache->get($progress)->data ?? [1, 0];
+    $other = $lang === Language::uk ? Language::en : Language::uk;
+    $fetches = 0;
+    $now = $this->time->getRequestTime();
+
+    for ($number = $next; $number <= $count; $number++) {
+      // Episode runtimes are the same in both translations.
+      $season = $this->adapter->getSeason($id, $number, $lang, TRUE)
+        ?? $this->adapter->getSeason($id, $number, $other, TRUE);
+
+      if (!$season) {
+        if ($fetches >= self::MAX_FETCHES) {
+          $this->cache->set($progress, [$number, $minutes], $now + self::PROGRESS_TTL);
+
+          return NULL;
+        }
+
+        $fetches++;
+        $season = $this->adapter->getSeason($id, $number, $lang);
+
+        if (!$season) {
+          return 0;
+        }
+      }
+
+      $minutes += self::seasonMinutes($season['episodes']);
+    }
+
+    $this->cache->set($key, $minutes, $now + self::RESULT_TTL);
+
+    if ($next > 1) {
+      $this->cache->delete($progress);
+    }
+
+    return $minutes;
   }
 
 }

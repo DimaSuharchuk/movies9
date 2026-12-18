@@ -58,6 +58,23 @@ final class SeriesRuntimeTest extends KernelTestBase {
     $this->assertSame([], $reads);
   }
 
+  public function testCachedZeroAndEpisodeCountChange(): void {
+    $common = ['number_of_seasons' => 1, 'number_of_episodes' => 2];
+    $adapter = $this->createMock(TmdbApiAdapter::class);
+    $adapter->method('getCommonFieldsByTmdbId')->willReturn($common);
+    $adapter->expects($this->once())->method('getSeason')
+      ->with(7, 1, Language::uk, TRUE)
+      ->willReturn(['episodes' => [['runtime' => NULL], ['runtime' => 0]]]);
+
+    $runtime = $this->runtime($adapter);
+    $this->assertSame(0, $runtime->calculate(7, Language::uk));
+    $this->assertSame(0, $runtime->calculate(7, Language::en));
+    $this->assertSame(0, $runtime->cached(7, $common));
+
+    $common['number_of_episodes']++;
+    $this->assertNull($runtime->cached(7, $common));
+  }
+
   public function testNoPartialTotalWhenSeasonFails(): void {
     $adapter = $this->createStub(TmdbApiAdapter::class);
     $common = ['number_of_seasons' => 2];
@@ -69,7 +86,7 @@ final class SeriesRuntimeTest extends KernelTestBase {
     $runtime = $this->runtime($adapter);
 
     $this->assertSame(0, $runtime->calculate(7, Language::uk));
-    $this->assertNull($runtime->cached($runtime->cacheKey(7, $common)));
+    $this->assertNull($runtime->cached(7, $common));
   }
 
 }

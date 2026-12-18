@@ -22,17 +22,17 @@ final readonly class SeasonMetadata {
   public function load(int $id, int $season, Language $lang, array $episodes, ?int $offset = NULL): array {
     $titles = [];
     $ids = [];
-    $ratings = [];
     $next = NULL;
     $fetches = 0;
+    $only_cached = $offset === NULL;
 
     if ($lang !== Language::en && !$offset) {
-      $english = $this->adapter->getSeason($id, $season, Language::en, $offset === NULL);
+      $english = $this->adapter->getSeason($id, $season, Language::en, $only_cached);
 
       if ($english) {
         $titles = ['season' => $english['title']] + array_column($english['episodes'], 'name', 'episode_number');
       }
-      elseif ($offset === NULL) {
+      elseif ($only_cached) {
         $next = 0;
       }
     }
@@ -43,7 +43,7 @@ final readonly class SeasonMetadata {
       $number = $episodes[$index]['episode_number'];
       $imdb = $this->adapter->getEpisodeImdbId($id, $season, $number, TRUE);
 
-      if ($imdb === NULL && $offset === NULL) {
+      if ($imdb === NULL && $only_cached) {
         $next = 0;
 
         continue;
@@ -60,44 +60,38 @@ final readonly class SeasonMetadata {
         $imdb = $this->adapter->getEpisodeImdbId($id, $season, $number);
       }
 
-      if ($imdb && Id::valid($imdb)) {
-        $ids[$number] = $imdb;
-      }
-      else {
-        $ratings[$number] = 0;
-      }
+      $ids[$number] = $imdb;
     }
 
-    // Only the final batch needs previous episodes for the season average.
+    // Earlier episodes only contribute to the final season average.
     if ($next === NULL && $offset) {
       for ($index = 0; $index < $offset; $index++) {
         $number = $episodes[$index]['episode_number'];
-        $imdb = $this->adapter->getEpisodeImdbId($id, $season, $number, TRUE);
-
-        if ($imdb && Id::valid($imdb)) {
-          $ids[$number] = $imdb;
-        }
-        else {
-          $ratings[$number] = 0;
-        }
+        $ids[$number] = $this->adapter->getEpisodeImdbId($id, $season, $number, TRUE);
       }
-    }
-
-    $values = $this->ratings->getRatingMultiple($ids);
-
-    foreach ($ids as $number => $imdb) {
-      $ratings[$number] = $values[$imdb] ?? 0;
-    }
-
-    if ($next === NULL) {
-      $ratings['season'] = $values ? round(array_sum($values) / count($values), 2) : 0;
     }
 
     return [
       'titles' => $titles,
-      'ratings' => $ratings,
+      'ratings' => $this->ratings($ids, $next === NULL),
       'next' => $next,
     ];
+  }
+
+  /**
+   * @param array<int, string|null> $ids
+   *   IMDb IDs keyed by episode number. Missing IDs display no rating.
+   */
+  private function ratings(array $ids, bool $complete): array {
+    $valid = array_filter($ids, static fn(?string $id) => $id !== NULL && Id::valid($id));
+    $values = $this->ratings->getRatingMultiple($valid);
+    $ratings = array_map(static fn(?string $id) => $values[$id ?? ''] ?? 0, $ids);
+
+    if ($complete) {
+      $ratings['season'] = $values ? round(array_sum($values) / count($values), 2) : 0;
+    }
+
+    return $ratings;
   }
 
 }

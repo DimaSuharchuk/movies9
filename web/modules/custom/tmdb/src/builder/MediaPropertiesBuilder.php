@@ -164,8 +164,7 @@ final class MediaPropertiesBuilder {
   }
 
   private function duration(NodeInterface $node, array $common): string|array|null {
-    $key = $this->runtime->cacheKey($node->field_tmdb_id->value, $common);
-    $minutes = $this->runtime->cached($key);
+    $minutes = $this->runtime->cached($node->field_tmdb_id->value, $common);
 
     if ($minutes !== NULL) {
       return $minutes ? $this->time->formatTimeFromMinutes($minutes) : NULL;

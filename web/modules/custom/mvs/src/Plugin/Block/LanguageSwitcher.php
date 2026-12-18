@@ -59,6 +59,7 @@ final class LanguageSwitcher extends BlockBase implements ContainerFactoryPlugin
     return [
       '#theme' => 'movies_language_switcher',
       '#active_label' => $label,
+      '#compact' => (bool) $this->configuration['trim_links'],
       '#links' => ['#theme' => 'links', '#links' => $links],
     ];
   }

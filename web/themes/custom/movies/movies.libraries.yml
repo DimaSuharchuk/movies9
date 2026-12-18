@@ -3,12 +3,8 @@ global-styling:
     theme:
       css/base.css: {}
       css/forms.css: {}
-      css/header.css: {}
       css/content.css: {}
       css/pages.css: {}
       css/teaser.css: {}
   js:
-    js/global.js: { }
-  dependencies:
-    - core/drupal
-    - core/once
+    js/teaser.js: {}

@@ -1,7 +1,11 @@
-<nav class="language-switcher">
-  <div class="active-language">
-    {{ active_label }}
-  </div>
-
-  {{ links }}
+<nav class="language-switcher" aria-label="{{ 'Language'|t }}">
+  {% if compact %}
+    <details>
+      <summary>{{ active_label }}</summary>
+      {{ links }}
+    </details>
+  {% else %}
+    <span aria-current="true">{{ active_label }}</span>
+    {{ links }}
+  {% endif %}
 </nav>

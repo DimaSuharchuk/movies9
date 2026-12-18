@@ -125,18 +125,6 @@ a:hover {
   display: none;
 }
 
-@media (min-width: 992px) {
-  .desktop-hide {
-    display: none !important;
-  }
-}
-
-@media (max-width: 991.98px) {
-  .mobile-hide {
-    display: none !important;
-  }
-}
-
 /**
  * DARK THEME.
  */

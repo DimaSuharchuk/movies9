@@ -1,0 +1,14 @@
+<header class="site-header container">
+  {{ logo }}
+  {{ include('movies:random-movie-button', {}, false) }}
+  <button type="button" class="menu-toggle" aria-label="{{ 'Menu'|t }}" aria-controls="site-navigation" aria-expanded="false">
+    <span></span>
+  </button>
+  <div id="site-navigation">
+    <nav class="main-menu" aria-label="{{ 'Main navigation'|t }}">{{ menu }}</nav>
+    {{ language }}
+    {{ mobile_language }}
+    {{ include('movies:theme-switcher', {}, false) }}
+  </div>
+  {{ include('movies:search', {}, false) }}
+</header>

@@ -22,6 +22,7 @@ final class Theme {
       'movies_language_switcher' => [
         'variables' => [
           'active_label' => NULL,
+          'compact' => FALSE,
           'links' => [],
         ],
       ],

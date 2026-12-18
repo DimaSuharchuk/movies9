@@ -707,57 +707,6 @@ article section + section {
 }
 
 /**
- * Hamburger menu.
- */
-.hamburger {
-  justify-self: end;
-  width: 30px;
-  height: 23px;
-  position: relative;
-  cursor: pointer;
-}
-
-.hamburger span {
-  position: absolute;
-  height: 3px;
-  width: 100%;
-  background-color: #818e9b;
-  transition: 0.25s ease-in-out;
-  left: 0;
-}
-
-.hamburger span:first-child {
-  top: 0;
-}
-
-.hamburger span:nth-child(2) {
-  top: 10px;
-}
-
-.hamburger span:nth-child(3) {
-  top: 20px;
-}
-
-.hamburger {
-  /* Hamburger transform. */
-}
-
-.hamburger.open span:first-child {
-  top: 11px;
-  transform: rotate(135deg);
-}
-
-.hamburger.open span:nth-child(2) {
-  opacity: 0;
-  left: -60px;
-}
-
-.hamburger.open span:nth-child(3) {
-  top: 11px;
-  transform: rotate(-135deg);
-}
-
-/**
  * DARK THEME.
  */
 [data-theme=dark] .more-button-wrapper a, [data-theme=dark] .more-button-wrapper button {
@@ -768,8 +717,4 @@ article section + section {
 
 [data-theme=dark] .more-button-wrapper a:before, [data-theme=dark] .more-button-wrapper button:before {
   background-image: url(/themes/custom/movies/assets/dk_refresh.svg);
-}
-
-[data-theme=dark] .hamburger span {
-  background-color: #818e9b;
 }

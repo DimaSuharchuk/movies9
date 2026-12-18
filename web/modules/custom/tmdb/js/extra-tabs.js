@@ -48,7 +48,7 @@
       activate(link);
 
       const panel = article.querySelector(link.dataset.hxTarget);
-      const header = document.querySelector('#page header');
+      const header = document.querySelector('.site-header');
       panel.style.scrollMarginTop = (header?.offsetHeight ?? 0) + 'px';
       panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });

@@ -1,0 +1,15 @@
+name: Site header
+status: stable
+slots:
+  logo:
+    title: Site logo
+  menu:
+    title: Main navigation
+  language:
+    title: Compact language switcher
+  mobile_language:
+    title: Full language names
+libraryOverrides:
+  dependencies:
+    - core/drupal
+    - core/once

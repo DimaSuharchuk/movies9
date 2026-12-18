@@ -1,7 +1,0 @@
-avatar-full-popup:
-  js:
-    js/avatar-full-popup.js: { }
-  dependencies:
-    - core/drupal
-    - core/once
-    - movies/custom-colorbox

@@ -5,15 +5,15 @@
 {% endif %}
 
 <a href="{{ path('person.page', {'tmdb_id': tmdb_id}) }}" {{ person_classes }}>
-  <div class="avatar">{{ avatar }}</div>
-  <div class="name">{{ name }}</div>
+  {{ avatar }}
+  <span class="name">{{ name }}</span>
   {% if role %}
-    <div class="property role">{{ role }}</div>
+    <span class="property role">{{ role }}</span>
   {% endif %}
   {% if department %}
-    <div class="property department">{{ department }}</div>
+    <span class="property department">{{ department }}</span>
   {% endif %}
   {% if job %}
-    <div class="property job">{{ job }}</div>
+    <span class="property job">{{ job }}</span>
   {% endif %}
 </a>

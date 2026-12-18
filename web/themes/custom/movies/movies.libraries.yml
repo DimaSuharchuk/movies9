@@ -12,14 +12,3 @@ global-styling:
   dependencies:
     - core/drupal
     - core/once
-
-person-with-photo:
-  js:
-    js/person-with-photo.js: { }
-
-custom-colorbox:
-  css:
-    theme:
-      css/custom-colorbox.css: { }
-  js:
-    js/custom-colorbox.js: { }

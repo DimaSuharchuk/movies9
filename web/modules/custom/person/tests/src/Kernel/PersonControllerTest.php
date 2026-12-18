@@ -37,7 +37,8 @@ final class PersonControllerTest extends KernelTestBase {
     $this->assertContains('core/drupal.htmx', $link['#attached']['library']);
 
     $gallery = $controller->tab(1336, 'gallery');
-    $this->assertCount(1, $gallery['#content']['#items']);
+    $this->assertSame('tmdb:photo-gallery', $gallery['#content']['#component']);
+    $this->assertSame(['/photo.jpg'], $gallery['#content']['#props']['images']);
   }
 
   public function testMissingProfile(): void {

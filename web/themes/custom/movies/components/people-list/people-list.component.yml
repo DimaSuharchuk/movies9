@@ -1,0 +1,14 @@
+name: People list
+status: stable
+props:
+  type: object
+  properties:
+    use_container:
+      type: boolean
+    has_missing_photos:
+      type: boolean
+slots:
+  title:
+    title: Heading
+  people:
+    title: People

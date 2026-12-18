@@ -1,0 +1,16 @@
+<div class="people-list{{ use_container ? ' container' }}">
+  {% if has_missing_photos %}
+    <label class="photo-filter">
+      {{ 'with photo only'|t }}
+      <input type="checkbox" checked>
+    </label>
+  {% endif %}
+  {% if title %}
+    <div class="people-title">{{ title }}</div>
+  {% endif %}
+  <div class="responsive-grid">
+    {% for person in people %}
+      {{ person }}
+    {% endfor %}
+  </div>
+</div>

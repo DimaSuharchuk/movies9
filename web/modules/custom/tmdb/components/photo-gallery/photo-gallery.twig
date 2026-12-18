@@ -1,0 +1,13 @@
+<div class="photo-gallery container responsive-grid">
+  {% for path in images %}
+    <button type="button" data-full="{{ full_base ~ path }}" aria-label="{{ 'Enlarge photo @number'|t({'@number': loop.index}) }}">
+      <img src="{{ thumbnail_base ~ path }}" alt="" width="185" height="278" loading="lazy">
+    </button>
+  {% endfor %}
+  <dialog aria-label="{{ 'Photo'|t }}">
+    <button type="button" aria-label="{{ 'Close'|t }}" autofocus>
+      <span class="photo-loading">{{ include('movies:inline-loader', {}, false) }}</span>
+      <span class="photo-error" role="alert">{{ 'Unable to load the photo.'|t }}</span>
+    </button>
+  </dialog>
+</div>

@@ -1,28 +1,6 @@
-{% set classes = create_attribute({'class': ['items-avatars-wrapper']}) %}
-
-{% if use_container %}
-  {% set classes = classes.addClass('container') %}
-{% endif %}
-
-<div{{ classes }}>
-
-  <div class="actions">
-    <div class="with-photo">
-      <label for="with-photo">{{ 'with photo only'|t }}</label>
-      <input type="checkbox" id="with-photo" checked>
-      {{ attach_library('movies/person-with-photo') }}
-    </div>
-  </div>
-
-  {% if title %}
-    <div class="items-avatars-title">
-      {{ title }}
-    </div>
-  {% endif %}
-
-  <div class="items-avatars-content responsive-grid">
-    {% for item in items %}
-      {{ item }}
-    {% endfor %}
-  </div>
-</div>
+{{ include('movies:people-list', {
+  use_container: use_container,
+  has_missing_photos: has_missing_photos,
+  title: title,
+  people: items,
+}, false) }}

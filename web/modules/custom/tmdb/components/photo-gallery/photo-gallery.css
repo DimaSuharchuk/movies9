@@ -1,0 +1,68 @@
+.photo-gallery button,
+.photo-gallery dialog {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.photo-gallery > button {
+  cursor: zoom-in;
+}
+
+.photo-gallery > button img {
+  border-radius: 6px;
+}
+
+.photo-gallery dialog {
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+  cursor: zoom-out;
+}
+
+.photo-gallery dialog::backdrop {
+  background: #000e;
+}
+
+.photo-gallery dialog button {
+  display: block;
+  cursor: inherit;
+  color: white;
+}
+
+.photo-gallery dialog img,
+.photo-loading,
+.photo-error {
+  display: none;
+}
+
+.photo-gallery dialog img.loaded {
+  display: block;
+  width: auto;
+  max-width: 100vw;
+  max-height: 100dvh;
+}
+
+.photo-gallery dialog:has(.failed) .photo-error {
+  display: block;
+}
+
+/* Skip the spinner for cached images and fast responses. */
+.photo-gallery dialog:has(img:not(.loaded, .failed)) .photo-loading {
+  display: grid;
+  place-items: center;
+  padding: .25em;
+  overflow: clip;
+  font-size: 3rem;
+  animation: photo-loader-delay 150ms step-end;
+}
+
+@keyframes photo-loader-delay {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
+  }
+}

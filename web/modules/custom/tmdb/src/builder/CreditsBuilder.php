@@ -37,17 +37,20 @@ final class CreditsBuilder {
 
   public function people(array $people, bool $use_container = TRUE): array {
     $items = [];
+    $has_missing_photos = FALSE;
 
     foreach ($people as $person) {
       if (empty($person['id'])) {
         continue;
       }
 
+      $photo = !empty($person['profile_path']);
+      $has_missing_photos = $has_missing_photos || !$photo;
       $items[] = [
         '#theme' => 'person_teaser',
         '#tmdb_id' => $person['id'],
         '#avatar' => $this->avatar->build($person, TmdbImageFormat::w185),
-        '#photo' => !empty($person['profile_path']),
+        '#photo' => $photo,
         '#name' => $person['name'],
         '#role' => $person['character'] ?? NULL,
         '#department' => $person['department'] ?? NULL,
@@ -62,6 +65,7 @@ final class CreditsBuilder {
     return [
       '#theme' => 'tmdb_avatars_list',
       '#use_container' => $use_container,
+      '#has_missing_photos' => $has_missing_photos,
       '#items' => $items,
     ];
   }

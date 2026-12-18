@@ -231,27 +231,23 @@ article section + section {
  * Belongs to collection (movie).
  */
 .collection-wrapper,
-.items-list-wrapper,
-.items-avatars-wrapper {
+.items-list-wrapper {
   display: grid;
 }
 
 .collection-wrapper .collection-title,
-.items-list-wrapper .items-list-title,
-.items-avatars-wrapper .items-avatars-title {
+.items-list-wrapper .items-list-title {
   grid-area: title;
   margin-bottom: 30px;
   font-size: 1.2em;
 }
 
 .collection-wrapper .collection-items,
-.items-list-wrapper .items-list-content,
-.items-avatars-wrapper .items-avatars-content {
+.items-list-wrapper .items-list-content {
   grid-area: items;
 }
 
 .items-list-wrapper + .items-list-wrapper,
-.items-avatars-wrapper + .items-avatars-wrapper,
 .filmography-wrapper + .filmography-wrapper {
   margin-top: 50px;
 }
@@ -312,88 +308,6 @@ article section + section {
   grid-template-areas: "title" "items";
 }
 
-.items-avatars-wrapper {
-  grid-template-areas: "actions" "title" "items";
-}
-
-.items-avatars-wrapper .actions {
-  grid-area: actions;
-  justify-self: end;
-}
-
-.items-avatars-wrapper .actions .with-photo {
-  display: grid;
-  grid-auto-flow: column;
-  grid-column-gap: 15px;
-  align-items: center;
-  height: 30px;
-  margin-bottom: 30px;
-}
-
-.items-avatars-wrapper .actions .with-photo input {
-  align-self: start;
-  width: 50px;
-  height: 0;
-  position: relative;
-  cursor: pointer;
-}
-
-.items-avatars-wrapper .actions .with-photo input:before {
-  content: "";
-  position: absolute;
-  width: 50px;
-  height: 30px;
-  background-color: #ffffff;
-  border-radius: 15px;
-  border: 1px solid #818e9b;
-}
-
-.items-avatars-wrapper .actions .with-photo input:after {
-  content: "";
-  position: absolute;
-  width: 26px;
-  height: 26px;
-  top: 2px;
-  left: 2px;
-  border-radius: 100%;
-  background-color: #818e9b;
-  transition: left 0.5s, background-color 1s;
-}
-
-.items-avatars-wrapper .actions .with-photo input:checked:after {
-  left: 22px;
-  background-color: #109cf1;
-}
-
-.items-avatars-wrapper .person {
-  display: grid;
-  grid-row-gap: 10px;
-  grid-template-rows: 1fr auto;
-  cursor: pointer;
-}
-
-.items-avatars-wrapper .person.no-photo {
-  display: none;
-}
-
-.items-avatars-wrapper .person.no-photo.show {
-  display: grid;
-}
-
-.items-avatars-wrapper .person .avatar img {
-  border-radius: 6px;
-}
-
-.items-avatars-wrapper .person .name {
-  font-size: 1em;
-  color: #818e9b;
-}
-
-.items-avatars-wrapper .person .property {
-  font-size: 0.8em;
-  color: rgba(87, 100, 120, 0.5019607843);
-}
-
 /**
  * Videos.
  */
@@ -448,39 +362,6 @@ article section + section {
 /**
  * DARK THEME.
  */
-[data-theme=dark] {
-  /**
-   * TMDb iterable extra fields.
-   */
-}
-
-[data-theme=dark] .items-avatars-wrapper .with-photo input:before {
-  background-color: #212936;
-  border: 1px solid #f2f2f2;
-}
-
-[data-theme=dark] .items-avatars-wrapper .with-photo input:after {
-  background-color: #f2f2f2;
-}
-
-[data-theme=dark] .items-avatars-wrapper .with-photo input:checked:after {
-  background-color: #109cf1;
-}
-
-[data-theme=dark] .items-avatars-wrapper .person .name {
-  color: #f2f2f2;
-}
-
-[data-theme=dark] .items-avatars-wrapper .person .property {
-  color: rgba(238, 238, 238, 0.5019607843);
-}
-
-[data-theme=dark] {
-  /**
-   * Videos.
-   */
-}
-
 [data-theme=dark] .videos-wrapper .size {
   color: rgba(238, 238, 238, 0.5019607843);
 }
@@ -669,30 +550,10 @@ article section + section {
 }
 
 /**
- * Field "Gallery".
- */
-.field-gallery img {
-  cursor: zoom-in;
-  border-radius: 6px;
-}
-
-/**
  * DARK THEME.
  */
-[data-theme=dark] {
-  /**
-   * Field "title".
-   */
-}
-
 [data-theme=dark] .field-title {
   color: #109cf1;
-}
-
-[data-theme=dark] {
-  /**
-   * Poster + approved.
-   */
 }
 
 [data-theme=dark] .poster-wrapper .field-approved {
@@ -700,21 +561,9 @@ article section + section {
   color: #f2f2f2;
 }
 
-[data-theme=dark] {
-  /**
-   * Field "genres".
-   */
-}
-
 [data-theme=dark] .field-genres a {
   background-color: #1976d2;
   color: #eee;
-}
-
-[data-theme=dark] {
-  /**
-   * Field "original title".
-   */
 }
 
 [data-theme=dark] .field-original-title {
@@ -810,12 +659,6 @@ article section + section {
 /**
  * DARK THEME.
  */
-[data-theme=dark] {
-  /**
-   * Node field "extra-tabs".
-   */
-}
-
 [data-theme=dark] .field-tabs a,
 [data-theme=dark] .seasons-tabs a {
   color: #f2f2f2;
@@ -925,12 +768,6 @@ article section + section {
 
 [data-theme=dark] .more-button-wrapper a:before, [data-theme=dark] .more-button-wrapper button:before {
   background-image: url(/themes/custom/movies/assets/dk_refresh.svg);
-}
-
-[data-theme=dark] {
-  /**
-   * Hamburger menu.
-   */
 }
 
 [data-theme=dark] .hamburger span {

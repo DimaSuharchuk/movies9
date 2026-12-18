@@ -1,0 +1,67 @@
+.people-list + .people-list {
+  margin-top: 50px;
+}
+
+.people-title {
+  margin-bottom: 30px;
+  font-size: 1.2em;
+}
+
+.photo-filter {
+  display: flex;
+  width: fit-content;
+  margin: 0 0 30px auto;
+  align-items: center;
+  gap: 15px;
+  cursor: pointer;
+}
+
+.photo-filter input {
+  appearance: none;
+  width: 50px;
+  height: 30px;
+  padding: 1px;
+  border: 1px solid var(--text);
+  border-radius: 15px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.photo-filter input::before {
+  content: "";
+  display: block;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform .5s, background-color .5s;
+}
+
+.photo-filter input:checked::before {
+  transform: translateX(20px);
+  background: #109cf1;
+}
+
+.photo-filter:has(:checked) ~ .responsive-grid .no-photo {
+  display: none;
+}
+
+.people-list .person {
+  display: grid;
+  gap: 10px;
+  grid-template-rows: 1fr auto;
+  color: var(--text);
+}
+
+.people-list .person img {
+  border-radius: 6px;
+}
+
+.people-list .property {
+  font-size: .8em;
+  color: #57647880;
+}
+
+[data-theme=dark] .people-list .property {
+  color: #eeeeee80;
+}

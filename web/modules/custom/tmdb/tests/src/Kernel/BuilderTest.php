@@ -50,11 +50,16 @@ final class BuilderTest extends KernelTestBase {
       ['id' => 42, 'name' => 'Actor', 'character' => 'Guest'],
     ], use_container: FALSE);
 
+    $this->assertTrue($list['#has_missing_photos']);
     $this->assertFalse($list['#use_container']);
     $this->assertCount(1, $list['#items']);
     $this->assertSame(42, $list['#items'][0]['#tmdb_id']);
     $this->assertSame('Guest', $list['#items'][0]['#role']);
     $this->assertFalse($list['#items'][0]['#photo']);
+
+    $portrait = ['id' => 43, 'name' => 'Actor', 'profile_path' => '/photo.jpg'];
+    $this->assertFalse($credits->people([$portrait])['#has_missing_photos']);
+    $this->assertTrue($credits->people([['id' => 42, 'name' => 'Guest'], $portrait])['#has_missing_photos']);
   }
 
   public function testOptionalMovieProperties(): void {

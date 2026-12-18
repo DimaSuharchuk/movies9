@@ -37,6 +37,7 @@ final class Theme {
       ],
       'tmdb_avatars_list' => [
         'variables' => [
+          'has_missing_photos' => FALSE,
           'title' => NULL,
           'items' => NULL,
           'use_container' => TRUE,

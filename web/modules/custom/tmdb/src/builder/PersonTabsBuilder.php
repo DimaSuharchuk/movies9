@@ -9,12 +9,10 @@ use Drupal\Core\Url;
 use Drupal\mvs\Constant;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
-use Drupal\mvs\ImageBuilder;
 use Drupal\tmdb\enum\TmdbImageFormat;
 
 final class PersonTabsBuilder {
 
-  use ImageBuilder;
   use StringTranslationTrait;
 
   public function __construct(
@@ -67,22 +65,14 @@ final class PersonTabsBuilder {
   }
 
   private function gallery(array $images): array {
-    $items = [];
-
-    foreach ($images as $path) {
-      $item = $this->buildTmdbImageRenderableArray(
-        TmdbImageFormat::w185,
-        $path,
-        $this->t('Click to enlarge the image'),
-      );
-      $item['#attributes']['data-full_image'] = Constant::TMDB_IMAGE_BASE_URL . TmdbImageFormat::w780->name . $path;
-      $items[] = $item;
-    }
-
     return [
-      '#theme' => 'tmdb_items_list',
-      '#items' => $items,
-      '#attached' => ['library' => ['person/avatar-full-popup']],
+      '#type' => 'component',
+      '#component' => 'tmdb:photo-gallery',
+      '#props' => [
+        'images' => $images,
+        'thumbnail_base' => Constant::TMDB_IMAGE_BASE_URL . TmdbImageFormat::w185->name,
+        'full_base' => Constant::TMDB_IMAGE_BASE_URL . TmdbImageFormat::w780->name,
+      ],
     ];
   }
 

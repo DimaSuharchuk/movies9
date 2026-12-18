@@ -3,7 +3,6 @@
 namespace Drupal\person\Hook;
 
 use Drupal\Core\Hook\Attribute\Hook;
-use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Url;
@@ -31,12 +30,8 @@ final readonly class MetaTag {
     }
 
     $id = (int) $this->routeMatch->getParameter('tmdb_id');
-    $language = $this->languageManager
-      ->getCurrentLanguage(LanguageInterface::TYPE_CONTENT);
-    $person = $this->adapter->getPerson(
-      $id,
-      Language::from($language->getId()),
-    );
+    $lang = Language::content($this->languageManager);
+    $person = $this->adapter->getPerson($id, $lang);
 
     if (!$person) {
       return;

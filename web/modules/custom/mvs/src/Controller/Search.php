@@ -4,7 +4,6 @@ namespace Drupal\mvs\Controller;
 
 use Drupal\Core\Access\CsrfTokenGenerator;
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
-use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\mvs\enum\Language;
@@ -29,6 +28,7 @@ final class Search implements ContainerInjectionInterface {
     private readonly SearchMiniTeaserBuilder $builder,
   ) {}
 
+  #[\Override]
   public static function create(ContainerInterface $container): Search {
     return new self(
       $container->get('csrf_token'),
@@ -68,7 +68,10 @@ final class Search implements ContainerInjectionInterface {
     }
 
     $query = $request->request->getString('query');
-    $query = mb_strtolower(trim(str_replace(['.', '/', '\\'], ' ', $query)));
+    $query = str_replace(['.', '/', '\\'], ' ', $query)
+      |> trim(...)
+      |> mb_strtolower(...);
+
     $type = TmdbSearchType::tryFrom($request->request->getString('search_type'));
 
     if (!$type || mb_strlen($query) > 32 || str_contains($query, "\0")) {
@@ -79,8 +82,7 @@ final class Search implements ContainerInjectionInterface {
       return [];
     }
 
-    $language = $this->languages->getCurrentLanguage(LanguageInterface::TYPE_CONTENT);
-    $results = $this->adapter->search($query, $type, Language::from($language->getId()));
+    $results = $this->adapter->search($query, $type, Language::content($this->languages));
 
     if ($results === NULL) {
       throw new ServiceUnavailableHttpException();

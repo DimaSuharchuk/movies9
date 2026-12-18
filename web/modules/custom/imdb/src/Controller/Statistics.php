@@ -15,6 +15,7 @@ final class Statistics extends ControllerBase {
     private readonly EntityFinder $finder,
   ) {}
 
+  #[\Override]
   public static function create(ContainerInterface $container): Statistics {
     return new self(
       $container->get('file_system'),

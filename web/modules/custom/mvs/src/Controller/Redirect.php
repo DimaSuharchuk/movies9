@@ -17,6 +17,7 @@ final readonly class Redirect implements ContainerInjectionInterface {
     private EntityFinder $finder,
   ) {}
 
+  #[\Override]
   public static function create(ContainerInterface $container): Redirect {
     return new self(
       $container->get('entity_helper'),

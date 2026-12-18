@@ -15,14 +15,17 @@ final class Add extends FormBase {
     protected NodeImdbLookup $lookup,
   ) {}
 
+  #[\Override]
   public static function create(ContainerInterface $container): Add {
     return new self($container->get('mvs.node_imdb_lookup'));
   }
 
+  #[\Override]
   public function getFormId(): string {
     return 'imdb.ids_add_form';
   }
 
+  #[\Override]
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $disabled = !defined('TMDB_API_KEY');
 
@@ -47,6 +50,7 @@ final class Add extends FormBase {
     return $form;
   }
 
+  #[\Override]
   public function submitForm(array &$form, FormStateInterface $form_state): void {
     $ids = [];
 

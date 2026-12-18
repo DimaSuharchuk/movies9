@@ -29,6 +29,7 @@ final class LanguageSwitcher extends BlockBase implements ContainerFactoryPlugin
     parent::__construct($configuration, $plugin_id, $plugin_definition);
   }
 
+  #[\Override]
   public function build(): array {
     if (!$this->routeMatch->getRouteName()) {
       return [];
@@ -62,6 +63,7 @@ final class LanguageSwitcher extends BlockBase implements ContainerFactoryPlugin
     ];
   }
 
+  #[\Override]
   public function defaultConfiguration(): array {
     return [
       'trim_links' => FALSE,
@@ -69,9 +71,7 @@ final class LanguageSwitcher extends BlockBase implements ContainerFactoryPlugin
     ];
   }
 
-  /**
-   * {@inheritdoc}
-   */
+  #[\Override]
   public function blockForm($form, FormStateInterface $form_state): array {
     $conf = $this->getConfiguration();
 
@@ -96,9 +96,7 @@ final class LanguageSwitcher extends BlockBase implements ContainerFactoryPlugin
     return $form;
   }
 
-  /**
-   * {@inheritdoc}
-   */
+  #[\Override]
   public function blockValidate($form, FormStateInterface $form_state): void {
     $is_trim = $form_state->getValue('trim_links');
 
@@ -107,9 +105,7 @@ final class LanguageSwitcher extends BlockBase implements ContainerFactoryPlugin
     }
   }
 
-  /**
-   * {@inheritdoc}
-   */
+  #[\Override]
   public function blockSubmit($form, FormStateInterface $form_state): void {
     $is_trim = $form_state->getValue('trim_links');
     $this->configuration['trim_links'] = $is_trim;
@@ -119,9 +115,7 @@ final class LanguageSwitcher extends BlockBase implements ContainerFactoryPlugin
     }
   }
 
-  /**
-   * {@inheritDoc}
-   */
+  #[\Override]
   public function getCacheMaxAge(): int {
     return 0;
   }

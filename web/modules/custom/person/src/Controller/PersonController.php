@@ -3,7 +3,6 @@
 namespace Drupal\person\Controller;
 
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
-use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\mvs\enum\Language;
 use Drupal\tmdb\builder\PersonPageBuilder;
@@ -22,6 +21,7 @@ final readonly class PersonController implements ContainerInjectionInterface {
     private PersonTabsBuilder $tabs,
   ) {}
 
+  #[\Override]
   public static function create(ContainerInterface $container): PersonController {
     return new self(
       $container->get('language_manager'),
@@ -32,23 +32,17 @@ final readonly class PersonController implements ContainerInjectionInterface {
   }
 
   public function page(int $tmdb_id): array {
-    $lang = $this->language();
+    $lang = Language::content($this->languages);
     $person = $this->load($tmdb_id, $lang);
 
     return $this->pages->build($tmdb_id, $person, $lang);
   }
 
   public function tab(int $tmdb_id, string $tab): array {
-    $lang = $this->language();
+    $lang = Language::content($this->languages);
     $source = $tab === 'gallery' ? Language::en : $lang;
 
     return $this->tabs->build($tab, $this->load($tmdb_id, $source), $lang);
-  }
-
-  private function language(): Language {
-    $language = $this->languages->getCurrentLanguage(LanguageInterface::TYPE_CONTENT);
-
-    return Language::from($language->getId());
   }
 
   private function load(int $tmdb_id, Language $lang): array {

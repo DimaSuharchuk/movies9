@@ -19,7 +19,7 @@ final readonly class EntityFinder {
       ->range(0, 1)
       ->execute();
 
-    return reset($ids) ?: NULL;
+    return array_first($ids);
   }
 
   public function randomApprovedId(): ?int {
@@ -29,7 +29,7 @@ final readonly class EntityFinder {
       ->range(0, 1)
       ->execute();
 
-    return reset($ids) ?: NULL;
+    return array_first($ids);
   }
 
   public function genreIds(array $tmdb_ids): array {

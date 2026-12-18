@@ -11,6 +11,9 @@ final readonly class RatingsFile {
 
   private const string SOURCE = 'https://datasets.imdbws.com/title.ratings.tsv.gz';
 
+  private const string HEADER = "tconst\taverageRating\tnumVotes\n";
+  private const string INVALID_ROW = '/^(?!' . Id::PATTERN . '\t(?:[0-9](?:\.[0-9])?|10(?:\.0)?)\t[0-9]+$)/m';
+
   public function __construct(
     private FileSystemInterface $files,
     private ClientInterface $client,
@@ -54,14 +57,11 @@ final readonly class RatingsFile {
     $response = $this->client->request('GET', self::SOURCE, ['timeout' => 60]);
     $data = @gzdecode((string) $response->getBody());
 
-    $header = "tconst\taverageRating\tnumVotes\n";
-    $invalid_row = '/^(?!' . Id::PATTERN . '\t(?:[0-9](?:\.[0-9])?|10(?:\.0)?)\t[0-9]+$)/m';
-
     if (
       !$data
-      || !str_starts_with($data, $header)
-      || strlen($data) === strlen($header)
-      || preg_match($invalid_row, $data, offset: strlen($header)) !== 0
+      || !str_starts_with($data, self::HEADER)
+      || strlen($data) === strlen(self::HEADER)
+      || preg_match(self::INVALID_ROW, $data, offset: strlen(self::HEADER)) !== 0
     ) {
       throw new RuntimeException('Invalid IMDb ratings dataset.');
     }

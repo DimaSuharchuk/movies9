@@ -3,7 +3,6 @@
 namespace Drupal\mvs\Hook;
 
 use Drupal\Core\Hook\Attribute\Hook;
-use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
@@ -32,8 +31,7 @@ final class MetaTag {
   #[Hook('page_attachments')]
   public function pageAttachments(array &$attachments): void {
     $route = $this->route->getRouteName();
-    $current = $this->languages->getCurrentLanguage(LanguageInterface::TYPE_CONTENT);
-    $lang = Language::from($current->getId());
+    $lang = Language::content($this->languages);
 
     if ($route === 'entity.node.canonical') {
       $this->node($attachments, $this->route->getParameter('node'), $lang);

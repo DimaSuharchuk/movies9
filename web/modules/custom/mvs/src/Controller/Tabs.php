@@ -8,7 +8,6 @@ use Drupal\Core\Ajax\HtmlCommand;
 use Drupal\Core\Ajax\RemoveCommand;
 use Drupal\Core\Ajax\ReplaceCommand;
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
-use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
@@ -31,6 +30,7 @@ final readonly class Tabs implements ContainerInjectionInterface {
     private TmdbTeaser $teasers,
   ) {}
 
+  #[\Override]
   public static function create(ContainerInterface $container): Tabs {
     return new self(
       $container->get('language_manager'),
@@ -47,13 +47,13 @@ final readonly class Tabs implements ContainerInjectionInterface {
     $selector = $initial
       ? '#js-replaceable-block:has([data-initial-season])'
       : '#js-replaceable-block';
-    $content = $this->tabs->build($node_id, $tab, $this->language());
+    $content = $this->tabs->build($node_id, $tab, Language::content($this->languages));
 
     return (new AjaxResponse())->addCommand(new ReplaceCommand($selector, $content));
   }
 
   public function season(Node $node_id, int $season): AjaxResponse {
-    $content = $this->seasons->buildSeason($node_id, $season, $this->language());
+    $content = $this->seasons->buildSeason($node_id, $season, Language::content($this->languages));
 
     return (new AjaxResponse())->addCommand(new HtmlCommand('#js-replaceable-block', $content));
   }
@@ -62,7 +62,7 @@ final readonly class Tabs implements ContainerInjectionInterface {
     $response = new AjaxResponse();
     $bundle = NodeBundle::from($nid->bundle());
     $id = (int) $nid->field_tmdb_id->value;
-    $lang = $this->language();
+    $lang = Language::content($this->languages);
     $storage = TmdbLocalStorageType::from($type);
     $data = $storage === TmdbLocalStorageType::recommendations
       ? $this->adapter->getRecommendations($bundle, $id, $lang, $page)
@@ -86,12 +86,6 @@ final readonly class Tabs implements ContainerInjectionInterface {
     $response->addCommand(new AppendCommand('.append-place', $items));
 
     return $response;
-  }
-
-  private function language(): Language {
-    $language = $this->languages->getCurrentLanguage(LanguageInterface::TYPE_CONTENT);
-
-    return Language::from($language->getId());
   }
 
 }

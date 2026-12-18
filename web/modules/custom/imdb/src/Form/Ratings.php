@@ -25,6 +25,7 @@ final class Ratings extends FormBase {
     protected LoggerInterface $logger,
   ) {}
 
+  #[\Override]
   public static function create(ContainerInterface $container): Ratings {
     return new self(
       $container->get('imdb.rating'),
@@ -37,10 +38,12 @@ final class Ratings extends FormBase {
     );
   }
 
+  #[\Override]
   public function getFormId(): string {
     return 'imdb.rating_form';
   }
 
+  #[\Override]
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $updated = $this->state->get('imdb.rating.last_update');
     $form['last_updated'] = [
@@ -61,6 +64,7 @@ final class Ratings extends FormBase {
     return $form;
   }
 
+  #[\Override]
   public function submitForm(array &$form, FormStateInterface $form_state): void {
     try {
       $this->ratings->refresh($this->lookup->find());

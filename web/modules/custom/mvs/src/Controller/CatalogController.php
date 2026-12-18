@@ -15,16 +15,17 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 /**
  * Serves the catalog and its incremental batches.
  */
-final class CatalogController implements ContainerInjectionInterface {
+final readonly class CatalogController implements ContainerInjectionInterface {
 
   private const int GENRE_LIMIT = 3;
 
   public function __construct(
-    private readonly Catalog $catalog,
-    private readonly LanguageManagerInterface $languages,
-    private readonly RendererInterface $renderer,
+    private Catalog $catalog,
+    private LanguageManagerInterface $languages,
+    private RendererInterface $renderer,
   ) {}
 
+  #[\Override]
   public static function create(ContainerInterface $container): CatalogController {
     return new self(
       $container->get('mvs.catalog'),

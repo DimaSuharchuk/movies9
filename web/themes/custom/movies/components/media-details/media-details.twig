@@ -6,7 +6,7 @@
     {% endif %}
   </div>
   <div>
-    <div class="field-tabs">{{ tabs }}</div>
+    {{ include('movies:media-tabs', {links: tabs}, false) }}
     {% if genres %}
       <div class="genres">{{ genres }}</div>
     {% endif %}

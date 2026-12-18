@@ -1,38 +1,25 @@
-<div class="episode-wrapper">
-
-  <div class="episode-image">
-    {% if still_path %}
-      <img src="//image.tmdb.org/t/p/w400{{ still_path }}" alt="{{ title }}" title="{{ title }}" width="400" height="225">
-    {% endif %}
-  </div>
-
-  <div class="episode-info">
-    {% if original_title %}
-      {{ original_title }}
-    {% endif %}
-
-    <div class="title-wrapper">
-      <div class="field field-title">{{ title }}</div>
-      <div class="field field-episode-number">{{ episode_number }}</div>
-    </div>
-
-    <div class="properties">
-      <div class="field field-air-date">{{ air_date }}</div>
-      {% if runtime %}
-          <div class="field runtime">{{ runtime }}</div>
-      {% endif %}
-      <div class="field imdb-rating-wrapper">{{ imdb_rating }}</div>
-    </div>
-
-    <div class="field field-overview">{{ overview }}</div>
-  </div>
-
-  {% if guest_stars %}
-    <div class="guest-stars-wrapper">
-      <div class="guest-stars-label">{{ "guest stars"|t }}</div>
-      <div class="guest-stars-content">{{ guest_stars }}</div>
-    </div>
-    {{ attach_library('tmdb/guest_stars') }}
+<div class="episode">
+  {% if still_path %}
+    <img src="https://image.tmdb.org/t/p/w400{{ still_path }}" alt="{{ title }}" width="400" height="225" loading="lazy">
   {% endif %}
-
+  <div class="episode-info">
+    {{ original_title }}
+    <h3 class="field-title">{{ title }} <small>{{ episode_number }}</small></h3>
+    <div class="episode-properties">
+      {% if air_date %}
+        <div>{{ air_date }}</div>
+      {% endif %}
+      {{ runtime }}
+      {{ imdb_rating }}
+    </div>
+    {% if overview %}
+      <div class="field-overview">{{ overview }}</div>
+    {% endif %}
+  </div>
+  {% if guest_stars %}
+    <details class="guest-stars">
+      <summary>{{ 'guest stars'|t }}</summary>
+      {{ guest_stars }}
+    </details>
+  {% endif %}
 </div>

@@ -1,0 +1,36 @@
+.movie-collection {
+  display: grid;
+  gap: 30px;
+}
+
+.movie-collection h2 {
+  grid-column: 1 / -1;
+  font-size: 1.2em;
+  font-weight: inherit;
+}
+
+.movie-collection > img {
+  border-radius: 6px;
+}
+
+@media (width < 768px) {
+  .movie-collection > img {
+    margin-bottom: 20px;
+  }
+}
+
+@media (width >= 768px) {
+  .movie-collection:has(> img) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .movie-collection:has(> img) .collection-items {
+    grid-column: span 2;
+  }
+}
+
+@media (width >= 992px) {
+  .movie-collection:has(> img) .collection-items {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

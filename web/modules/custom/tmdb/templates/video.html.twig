@@ -1,14 +1,12 @@
 <div class="video">
-  <div class="video-player-wrapper">
-    {{ include('movies:youtube-preview', {
-      video_id: key,
-      language: language,
-      title: name
-    }, with_context = false) }}
-  </div>
+  {{ include('movies:youtube-preview', {
+    video_id: key,
+    language: language,
+    title: name,
+  }, false) }}
   {% if video_language == 'uk' %}
     {{ include('movies:ukraine-flag') }}
   {% endif %}
-  <div class="name">{{ name }}</div>
-  <div class="size">{{ size }}</div>
+  <div>{{ name }}</div>
+  <small>{{ size }}p</small>
 </div>

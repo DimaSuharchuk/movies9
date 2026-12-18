@@ -1,0 +1,21 @@
+name: Season and episodes
+status: stable
+slots:
+  tabs:
+    title: Tabs
+  poster_path:
+    title: Poster path
+  original_title:
+    title: Original title
+  title:
+    title: Title
+  imdb_rating:
+    title: Imdb rating
+  episodes_count:
+    title: Episodes count
+  runtime:
+    title: Runtime
+  overview:
+    title: Overview
+  episodes:
+    title: Episodes

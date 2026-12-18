@@ -1,7 +1,4 @@
-<div class="container">
-  <div class="videos-wrapper">
-    {% for item in items %}
-      {{ include('@tmdb/video.html.twig', item|merge({video_language: item.language, language: language}), false) }}
-    {% endfor %}
-  </div>
-</div>
+{{ include('movies:video-list', {
+  items: items,
+  language: language,
+}, false) }}

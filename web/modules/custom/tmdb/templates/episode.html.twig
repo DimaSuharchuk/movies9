@@ -21,11 +21,9 @@
   <div class="field field-overview">{{ overview }}</div>
 
   {% if guest_stars %}
-    <div class="guest-stars-wrapper">
-      <div class="guest-stars-label">{{ "guest stars"|t }}</div>
-      <div class="guest-stars-content">{{ guest_stars }}</div>
-    </div>
-    {{ attach_library('tmdb/guest_stars') }}
+    <details class="guest-stars">
+      <summary>{{ 'guest stars'|t }}</summary>
+      {{ guest_stars }}
+    </details>
   {% endif %}
-
 </div>

@@ -1,0 +1,10 @@
+name: Media navigation
+status: stable
+props:
+  type: object
+  properties:
+    seasons:
+      type: boolean
+slots:
+  links:
+    title: Links

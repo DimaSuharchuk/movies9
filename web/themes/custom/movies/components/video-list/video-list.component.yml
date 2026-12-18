@@ -1,0 +1,7 @@
+name: Video list
+status: stable
+slots:
+  items:
+    title: Items
+  language:
+    title: Language

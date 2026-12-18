@@ -1,0 +1,9 @@
+name: Movie collection
+status: stable
+slots:
+  title:
+    title: Title
+  poster:
+    title: Poster
+  items:
+    title: Items

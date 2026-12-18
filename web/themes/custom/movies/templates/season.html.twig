@@ -1,28 +1,11 @@
-<section class="season-wrapper container">
-  <div class="seasons-block-title">{{ 'Seasons'|t }}</div>
-
-  <div class="seasons-tabs">{{ tabs }}</div>
-
-  <div class="season-poster">
-    {% if poster_path %}
-      <img src="//image.tmdb.org/t/p/w400{{ poster_path }}" alt="{{ title }}" title="{{ title }}" width="400" height="600">
-    {% endif %}
-  </div>
-
-  <div class="season-info">
-    {{ original_title }}
-    <div class="field field-title">{{ title }}</div>
-    <div class="field imdb-rating-wrapper">{{ imdb_rating }}</div>
-    <div class="episodes-count">{{ episodes_count }}</div>
-    {% if runtime %}
-      <div class="runtime">{{ runtime }}</div>
-    {% endif %}
-    <div class="field field-overview">{{ overview }}</div>
-  </div>
-</section>
-
-<section class="episodes-wrapper bg-white">
-  <div class="container">
-    {{ episodes }}
-  </div>
-</section>
+{{ include('movies:season', {
+  tabs: tabs,
+  poster_path: poster_path,
+  original_title: original_title,
+  title: title,
+  imdb_rating: imdb_rating,
+  episodes_count: episodes_count,
+  runtime: runtime,
+  overview: overview,
+  episodes: episodes,
+}, false) }}

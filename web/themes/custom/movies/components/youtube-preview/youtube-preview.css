@@ -1,13 +1,19 @@
-.youtube-preview {
-  position: relative;
+.youtube-preview,
+.youtube-preview__iframe {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
+  height: auto;
+  border: 0;
+  border-radius: 10px;
+  background: #000;
+}
+
+.youtube-preview {
+  position: relative;
   padding: 0;
   overflow: hidden;
   cursor: pointer;
-  border: 0;
-  background: #000;
 }
 
 .youtube-preview__image {
@@ -56,12 +62,4 @@
 .youtube-preview:focus-visible .youtube-preview__play {
   background: rgba(255, 0, 0, 0.9);
   transform: scale(1.06);
-}
-
-
-.youtube-preview__iframe {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border: 0;
 }

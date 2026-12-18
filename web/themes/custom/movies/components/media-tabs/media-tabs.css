@@ -1,0 +1,47 @@
+.media-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 30px;
+  margin-bottom: 30px;
+}
+
+.media-tabs a {
+  color: var(--text);
+  padding-bottom: 6px;
+  border-bottom: 1px solid transparent;
+  user-select: none;
+}
+
+.media-tabs a:is(:hover, .active) {
+  border-color: #109cf1;
+}
+
+.media-tabs a.active {
+  pointer-events: none;
+  font-weight: 500;
+}
+
+.seasons-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  place-items: start;
+  margin: 0;
+}
+
+@media (width >= 576px) {
+  .seasons-tabs {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
+@media (width >= 768px) {
+  .seasons-tabs {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+
+@media (width >= 992px) {
+  .seasons-tabs {
+    grid-template-columns: repeat(8, 1fr);
+  }
+}

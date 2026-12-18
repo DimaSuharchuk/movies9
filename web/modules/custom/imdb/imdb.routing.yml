@@ -1,42 +1,23 @@
-#
-# Admin panel.
-#
 imdb.statistics:
   path: '/admin/imdb/statistics'
   defaults:
-    _form: '\Drupal\imdb\Form\StatisticsForm'
+    _controller: '\Drupal\imdb\Controller\Statistics::build'
     _title: 'Statistics'
   requirements:
     _permission: 'administer site configuration'
+
 imdb.imdb_rating:
   path: '/admin/imdb/rating'
   defaults:
-    _form: '\Drupal\imdb\Form\ImdbRatingForm'
+    _form: '\Drupal\imdb\Form\Ratings'
     _title: 'Rating'
   requirements:
     _permission: 'administer site configuration'
+
 imdb.imdb_add:
   path: '/admin/imdb/add'
   defaults:
-    _form: '\Drupal\imdb\Form\ImdbIdsAddForm'
+    _form: '\Drupal\imdb\Form\Add'
     _title: 'Add'
   requirements:
     _permission: 'administer site configuration'
-imdb.update_genres:
-  path: '/admin/imdb/genres'
-  defaults:
-    _form: '\Drupal\imdb\Form\UpdateGenres'
-    _title: 'Genres'
-  requirements:
-    _permission: 'administer site configuration'
-
-#
-# Node handlers.
-#
-imdb.node_imdb_rating_field:
-  path: '/field/imdb-rating/node/{bundle}/{tmdb_id}'
-  defaults:
-    _title: 'Node IMDb rating'
-    _controller: '\Drupal\imdb\Controller\NodeController::nodeImdbRating'
-  requirements:
-    _permission: 'access content'

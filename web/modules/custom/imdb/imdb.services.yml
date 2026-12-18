@@ -1,19 +1,16 @@
 services:
+  logger.channel.imdb:
+    parent: logger.channel_base
+    arguments: ['imdb']
+
   imdb.rating:
     class: Drupal\imdb\ImdbRating
-    arguments:
-      - '@imdb.rating.manager.db'
-      - '@imdb.rating.manager.file'
-  imdb.rating.repository:
-    class: Drupal\imdb\Repository\ImdbRatingRepository
-    arguments:
-      - '@database'
-      - '@logger.factory'
-  imdb.rating.manager.db:
-    class: Drupal\imdb\Manager\ImdbRatingDbManager
-    arguments:
-      - '@imdb.rating.repository'
-  imdb.rating.manager.file:
-    class: Drupal\imdb\Manager\ImdbRatingFileManager
-    arguments:
-      - '@file_system'
+    arguments: ['@database', '@imdb.file', '@logger.channel.imdb']
+
+  imdb.file:
+    class: Drupal\imdb\RatingsFile
+    arguments: ['@file_system', '@http_client']
+
+  imdb.import:
+    class: Drupal\imdb\Import
+    arguments: ['@entity_creator', '@entity_helper', '@tmdb.adapter', '@messenger']

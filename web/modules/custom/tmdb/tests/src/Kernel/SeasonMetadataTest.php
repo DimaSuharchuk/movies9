@@ -17,8 +17,6 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 final class SeasonMetadataTest extends KernelTestBase {
 
   public function testEnglishSeasonOnUkrainianPage(): void {
-    require_once DRUPAL_ROOT . '/modules/custom/imdb/imdb.module';
-
     $node = $this->createStub(Node::class);
     $node->method('bundle')->willReturn('tv');
     $node->method('__get')->willReturn((object) ['value' => 1399]);
@@ -41,8 +39,6 @@ final class SeasonMetadataTest extends KernelTestBase {
   }
 
   public function testColdAndWarmSeason(): void {
-    require_once DRUPAL_ROOT . '/modules/custom/imdb/imdb.module';
-
     $adapter = $this->createStub(TmdbApiAdapter::class);
     $ratings = $this->createMock(ImdbRating::class);
     $metadata = new SeasonMetadata($adapter, $ratings);

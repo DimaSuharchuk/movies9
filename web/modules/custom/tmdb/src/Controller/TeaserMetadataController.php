@@ -3,6 +3,7 @@
 namespace Drupal\tmdb\Controller;
 
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
+use Drupal\imdb\Id;
 use Drupal\imdb\ImdbRating;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
@@ -81,7 +82,7 @@ final readonly class TeaserMetadataController implements ContainerInjectionInter
 
         $items[$key] = ['title' => $title ?? '', 'rating' => 0];
 
-        if ($imdb_id && is_imdb_id($imdb_id)) {
+        if ($imdb_id && Id::valid($imdb_id)) {
           $imdbIds[$key] = $imdb_id;
         }
       }

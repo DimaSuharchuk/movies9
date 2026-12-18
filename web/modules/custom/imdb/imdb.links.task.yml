@@ -1,20 +1,15 @@
 imdb.statistics_tab:
   route_name: imdb.statistics
-  base_route: imdb.admin_imdb
+  base_route: imdb.statistics
   title: Statistics
   weight: 1
 imdb.imdb_rating_tab:
   route_name: imdb.imdb_rating
-  base_route: imdb.admin_imdb
+  base_route: imdb.statistics
   title: Rating
   weight: 2
 imdb.imdb_add_tab:
   route_name: imdb.imdb_add
-  base_route: imdb.admin_imdb
+  base_route: imdb.statistics
   title: Add
   weight: 3
-imdb.genres_tab:
-  route_name: imdb.update_genres
-  base_route: imdb.admin_imdb
-  title: Genres
-  weight: 4

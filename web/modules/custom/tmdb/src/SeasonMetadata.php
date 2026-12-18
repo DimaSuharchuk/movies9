@@ -2,6 +2,7 @@
 
 namespace Drupal\tmdb;
 
+use Drupal\imdb\Id;
 use Drupal\imdb\ImdbRating;
 use Drupal\mvs\enum\Language;
 
@@ -59,7 +60,7 @@ final readonly class SeasonMetadata {
         $imdb = $this->adapter->getEpisodeImdbId($id, $season, $number);
       }
 
-      if ($imdb && is_imdb_id($imdb)) {
+      if ($imdb && Id::valid($imdb)) {
         $ids[$number] = $imdb;
       }
       else {
@@ -73,7 +74,7 @@ final readonly class SeasonMetadata {
         $number = $episodes[$index]['episode_number'];
         $imdb = $this->adapter->getEpisodeImdbId($id, $season, $number, TRUE);
 
-        if ($imdb && is_imdb_id($imdb)) {
+        if ($imdb && Id::valid($imdb)) {
           $ids[$number] = $imdb;
         }
         else {

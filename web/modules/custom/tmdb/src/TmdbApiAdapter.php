@@ -10,7 +10,6 @@ use Drupal\tmdb\CacheableTmdbRequest\CacheableTmdbRequest;
 use Drupal\tmdb\CacheableTmdbRequest\EpisodeImdbId;
 use Drupal\tmdb\CacheableTmdbRequest\FindByImdbId;
 use Drupal\tmdb\CacheableTmdbRequest\FullRequest;
-use Drupal\tmdb\CacheableTmdbRequest\Genres;
 use Drupal\tmdb\CacheableTmdbRequest\MovieCollection;
 use Drupal\tmdb\CacheableTmdbRequest\Person;
 use Drupal\tmdb\CacheableTmdbRequest\Recommendations;
@@ -302,30 +301,6 @@ class TmdbApiAdapter {
 
     // An empty ID is a known absence. NULL means the file is missing.
     return $data === NULL ? NULL : ($data['imdb_id'] ?? '');
-  }
-
-  /**
-   * Get all genres for type "Movie" from TMDb API.
-   *
-   * @param Language $lang
-   *   The language in which the genres will be returned.
-   *
-   * @return array
-   */
-  public function getMovieGenres(Language $lang): array {
-    return $this->execute(new Genres(NodeBundle::movie, $lang)) ?? [];
-  }
-
-  /**
-   * Get all genres for type "TV" from TMDb API.
-   *
-   * @param Language $lang
-   *   The language in which the genres will be returned.
-   *
-   * @return array
-   */
-  public function getTvGenres(Language $lang): array {
-    return $this->execute(new Genres(NodeBundle::tv, $lang)) ?? [];
   }
 
   /**

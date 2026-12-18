@@ -32,7 +32,6 @@ final class TeaserStorageTest extends KernelTestBase {
     parent::setUp();
 
     require_once DRUPAL_ROOT . '/modules/custom/tmdb/tmdb.install';
-    require_once DRUPAL_ROOT . '/modules/custom/imdb/imdb.module';
 
     $schema = $this->container->get('database')->schema();
 

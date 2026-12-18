@@ -2,6 +2,7 @@
 
 namespace Drupal\tmdb;
 
+use Drupal\imdb\Id;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\tmdb\dto\MovieTeaserUpdate;
@@ -107,7 +108,7 @@ final readonly class TeaserImporter {
     $id = $item['imdb_id'];
 
     // An explicit absence is known until refresh. Missing keys stay unknown.
-    return $id && is_imdb_id($id) ? $id : '';
+    return $id && Id::valid($id) ? $id : '';
   }
 
   private function year(array $item, string $field): int|Omitted|null {

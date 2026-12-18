@@ -1,0 +1,34 @@
+<section class="media-details container">
+  <div class="media-poster">
+    {{ poster }}
+    {% if approved %}
+      <span class="approved">{{ 'approved'|t({}, {context: 'Field label'}) }}</span>
+    {% endif %}
+  </div>
+  <div>
+    <div class="field-tabs">{{ tabs }}</div>
+    {% if genres %}
+      <div class="genres">{{ genres }}</div>
+    {% endif %}
+    {% if original %}
+      <div class="field-original-title">{{ original }}</div>
+    {% endif %}
+    <h1 class="field-title">{{ title }}</h1>
+    {% if actions %}
+      <div class="media-actions">{{ actions }}</div>
+    {% endif %}
+    {% if properties %}
+      <dl class="media-properties">
+        {% for name, property in properties %}
+          {% if property.value %}
+            <dt>{{ property.label }}:</dt>
+            <dd class="field-{{ name }}">{{ property.value }}</dd>
+          {% endif %}
+        {% endfor %}
+      </dl>
+    {% endif %}
+    {% if description %}
+      <div class="field-overview">{{ description }}</div>
+    {% endif %}
+  </div>
+</section>

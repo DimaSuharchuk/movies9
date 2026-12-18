@@ -1,57 +1,50 @@
-(Drupal => {
+((Drupal, once) => {
+  'use strict';
+
   Drupal.behaviors.copyMovieAdminInfo = {
-    attach: context => {
-      once('copy-info-processed', '.field-copy-movie-admin-info input', context).forEach(el => {
-        el.addEventListener('click', () => {
-          const imdbId = document.querySelector('.node-wrapper .field-imdb-id .content')
-          const title = document.querySelector('.node-wrapper .field-original-title')
-          const title2 = document.querySelector('.node-wrapper .field-title') // When site is on Eng language.
-          const year = document.querySelector('.node-wrapper .field-movie-release-date .content')
-          const years = document.querySelector('.node-wrapper .field-tv-release-years .content')
-          const result = []
-
-          if (!imdbId || !title && !title2) {
-            return;
-          }
-
-          result.push(imdbId.textContent.trim())
-
-          if (title) {
-            result.push(title.textContent.trim())
-          }
-          else {
-            result.push(title2.textContent.trim())
-          }
-
-          if (year) {
-            result.push(year.textContent.trim().split(' ').pop())
-          } else if (years) {
-            result.push(years.textContent.trim())
-          }
-
-          copyToClipboard(el, result.join('\t'));
-        })
-      })
-    }
+    attach(context) {
+      for (const button of once('copy-info', '.copy-movie-admin-info-icon', context)) {
+        button.addEventListener('click', copyInfo);
+      }
+    },
   };
 
-  function copyToClipboard(el, text) {
-    if (!el || !text) {
+  async function copyInfo(event) {
+    const button = event.currentTarget;
+    const details = button.closest('.media-details');
+    const read = selector => details.querySelector(selector)?.textContent.trim();
+    const imdb = read('.field-imdb-id');
+    const title = read('.field-original-title') || read('.field-title');
+
+    if (!imdb || !title) {
       return;
     }
 
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    document.body.appendChild(textarea);
-    textarea.select();
+    const year = read('.field-movie-release-date')?.split(' ').pop()
+      || read('.field-tv-release-years');
+    const row = [imdb, title, year].filter(Boolean).join('\t');
 
     try {
-      document.execCommand('copy');
-      el.classList.add('clicked');
-    } catch (err) {
-      console.error('Помилка при копіюванні в буфер обміну', err);
-    }
+      await navigator.clipboard.writeText(row);
+      button.classList.add('clicked');
+    } catch (error) {
+      // Keep copying available on HTTP or when clipboard access is restricted.
+      const input = document.createElement('textarea');
+      input.value = row;
+      document.body.append(input);
+      input.select();
 
-    document.body.removeChild(textarea);
+      try {
+        if (document.execCommand('copy')) {
+          button.classList.add('clicked');
+        }
+        else {
+          console.error(error);
+        }
+      } finally {
+        input.remove();
+        button.focus();
+      }
+    }
   }
-})(Drupal);
+})(Drupal, once);

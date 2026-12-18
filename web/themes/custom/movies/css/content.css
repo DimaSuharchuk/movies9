@@ -26,31 +26,6 @@ article section + section {
   padding-top: 50px;
 }
 
-/*
- * Full node.
- */
-.node-wrapper {
-  display: grid;
-  grid-template-columns: 1fr;
-  grid-template-areas: "poster" "content";
-}
-
-@media (min-width: 768px) {
-  .node-wrapper {
-    grid-template-columns: 1fr 1fr 1fr;
-    grid-template-areas: "poster content content";
-    grid-column-gap: 30px;
-  }
-}
-
-.node-wrapper .poster-wrapper {
-  grid-area: poster;
-}
-
-.node-wrapper .content-wrapper {
-  grid-area: content;
-}
-
 /**
  * Seasons.
  */
@@ -389,13 +364,6 @@ article section + section {
   align-items: center;
 }
 
-.block-icon-properties {
-  display: grid;
-  grid-auto-flow: column;
-  justify-content: end;
-  grid-gap: 10px;
-}
-
 /**
  * Field "title".
  */
@@ -406,96 +374,8 @@ article section + section {
   word-break: break-word;
 }
 
-/**
- * Field "overview", "biography".
- */
-.field-overview,
-.field-biography {
-  line-height: 1.5em;
-}
-
-/**
- * Poster + approved.
- */
-.poster-wrapper {
-  position: relative;
-}
-
-@media (max-width: 991.98px) {
-  .poster-wrapper {
-    margin-bottom: 50px;
-  }
-}
-
-.poster-wrapper .field-approved {
-  position: absolute;
-  top: 50px;
-  padding-left: 10px;
-  padding-right: 50px;
-  line-height: 2;
-  border-top-right-radius: 5px;
-  border-bottom-right-radius: 5px;
-  font-weight: 500;
-  background: #ffffff;
-  color: #818e9b;
-}
-
-/**
- * Logo-based fields.
- * Production companies, networks.
- */
-.properties .field-production-companies .content,
-.properties .field-networks .content {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(50px, max-content));
-  grid-gap: 10px 30px;
-}
-
-.properties .field-production-companies .content img,
-.properties .field-networks .content img {
-  height: min-content;
-  max-height: 50px;
-  width: auto;
-  max-width: 100%;
-  filter: grayscale(1);
-  opacity: 0.5;
-}
-
-/**
- * Field "genres".
- */
-.field-genres {
-  display: grid;
-  grid-gap: 10px 30px;
-  grid-template-columns: repeat(2, 1fr);
-  margin-bottom: 30px;
-}
-
-@media (min-width: 992px) {
-  .field-genres {
-    display: flex;
-    flex-wrap: wrap;
-    grid-gap: 0;
-    margin-bottom: 20px;
-  }
-}
-
-.field-genres a {
-  display: grid;
-  place-content: center;
-  background-color: #ffffff;
-  color: #818e9b;
-  box-shadow: 0 0 15px rgba(0, 0, 0, 0.07);
-  border-radius: 6px;
-  padding: 6px 0;
-}
-
-@media (min-width: 992px) {
-  .field-genres a {
-    padding: 6px 30px;
-    margin-right: 30px;
-    margin-bottom: 10px;
-  }
+.field-overview {
+  line-height: 1.5;
 }
 
 /**
@@ -507,83 +387,8 @@ article section + section {
   color: rgba(87, 100, 120, 0.5019607843);
 }
 
-/**
- * Field "site".
- */
-.field-site .field-with-label .content {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  height: calc(1rem + 1px);
-}
-
-/**
- * Field "Copy movie admin info".
- */
-.field-copy-movie-admin-info input {
-  display: block;
-  background: url(/themes/custom/movies/assets/copy.svg) no-repeat;
-  background-size: contain;
-  width: 30px;
-  height: 30px;
-  font-size: 0;
-  cursor: pointer;
-  outline: none;
-  border: none;
-}
-
-.field-copy-movie-admin-info input.clicked {
-  filter: invert(42%) sepia(93%) saturate(1352%) hue-rotate(87deg) brightness(119%) contrast(119%) !important;
-}
-
-/**
- * Field "UA kino".
- */
-.uakino-icon {
-  display: block;
-  background: url(/themes/custom/movies/assets/uakino.webp) no-repeat;
-  background-size: contain;
-  width: 30px;
-  height: 30px;
-  font-size: 0;
-}
-
-/**
- * DARK THEME.
- */
-[data-theme=dark] .field-title {
-  color: #109cf1;
-}
-
-[data-theme=dark] .poster-wrapper .field-approved {
-  background: #212936;
-  color: #f2f2f2;
-}
-
-[data-theme=dark] .field-genres a {
-  background-color: #1976d2;
-  color: #eee;
-}
-
 [data-theme=dark] .field-original-title {
   color: rgba(238, 238, 238, 0.5019607843);
-}
-
-[data-theme=dark] {
-  /**
-   * Logo-based fields.
-   * Production companies, networks.
-   */
-}
-
-[data-theme=dark] .properties .field-production-companies img,
-[data-theme=dark] .properties .field-networks img {
-  filter: grayscale(1) invert(1);
-}
-
-[data-theme=dark] .field-copy-movie-admin-info input {
-  filter: invert(1);
 }
 
 /**

@@ -1,0 +1,136 @@
+.media-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 50px 30px;
+}
+
+@media (width >= 768px) {
+  .media-details {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .media-details > :last-child {
+    grid-column: span 2;
+  }
+}
+
+.media-details h1 {
+  font-weight: inherit;
+}
+
+.media-poster {
+  position: relative;
+}
+
+.media-poster .approved {
+  position: absolute;
+  top: 50px;
+  left: 0;
+  padding: 0 50px 0 10px;
+  line-height: 2;
+  border-radius: 0 5px 5px 0;
+  font-weight: 500;
+  background: var(--surface);
+}
+
+.media-properties {
+  display: grid;
+  grid-template-columns: clamp(15ch, 25ch, 50%) minmax(0, 1fr);
+  align-items: center;
+  row-gap: 10px;
+  margin-bottom: 15px;
+  overflow-wrap: anywhere;
+}
+
+.media-properties dt {
+  font-weight: 500;
+}
+
+.media-properties .field-site {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+.media-properties :is(.field-production-companies, .field-networks) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(50px, max-content));
+  gap: 10px 30px;
+  align-items: center;
+}
+
+.media-properties img {
+  max-height: 50px;
+  width: auto;
+  max-width: 100%;
+  filter: grayscale(1);
+  opacity: .5;
+}
+
+[data-theme=dark] .media-properties img {
+  filter: grayscale(1) invert(1);
+}
+
+.genres {
+  display: grid;
+  gap: 10px 30px;
+  grid-template-columns: repeat(2, 1fr);
+  margin-bottom: 30px;
+}
+
+.genres a {
+  text-align: center;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 0 15px #0001;
+  border-radius: 6px;
+  padding-block: 6px;
+}
+
+@media (width >= 992px) {
+  .genres {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .genres a {
+    padding-inline: 30px;
+  }
+}
+
+[data-theme=dark] .genres a {
+  background: #1976d2;
+  color: #eee;
+}
+
+.media-actions {
+  display: flex;
+  justify-content: end;
+  gap: 10px;
+}
+
+.media-actions :is(.copy-movie-admin-info-icon, .uakino-icon) {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  font-size: 0;
+  cursor: pointer;
+  background: transparent center / contain no-repeat;
+}
+
+.media-actions .copy-movie-admin-info-icon {
+  background-image: url("../../assets/copy.svg");
+}
+
+.media-actions .uakino-icon {
+  background-image: url("../../assets/uakino.webp");
+}
+
+[data-theme=dark] .copy-movie-admin-info-icon {
+  filter: invert(1);
+}
+
+.media-actions .copy-movie-admin-info-icon.clicked {
+  filter: invert(42%) sepia(93%) saturate(1352%) hue-rotate(87deg) brightness(119%) contrast(119%);
+}

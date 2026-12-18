@@ -1,0 +1,24 @@
+name: Media and person details
+status: stable
+props:
+  type: object
+  properties:
+    approved:
+      type: boolean
+slots:
+  poster:
+    title: Poster or portrait
+  tabs:
+    title: Navigation
+  genres:
+    title: Genre links
+  original:
+    title: Original title or name
+  title:
+    title: Localized title or name
+  actions:
+    title: Privileged actions
+  properties:
+    title: Label and value pairs
+  description:
+    title: Overview or biography

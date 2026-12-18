@@ -55,15 +55,6 @@ class TmdbApiAdapter {
     return $id ? $this->getTeaser(NodeBundle::from($node->bundle()), $id) : NULL;
   }
 
-  public function nodeSearchTitle(NodeInterface $node): string {
-    $teaser = $this->getNodeTeaser($node);
-    $title = $teaser->title_en ?? $node->getTranslation(Language::en->value)->getTitle();
-    $title = preg_replace('/[^a-zа-я\d\s-]/iu', '', $title);
-    $year = $teaser->release_year ?? $teaser->start_year ?? NULL;
-
-    return $year ? $title . ' ' . $year : $title;
-  }
-
   public function fetchTeaser(NodeBundle $bundle, int $id, Language $lang): MovieTeaserUpdate|TvTeaserUpdate {
     $request = new FullRequest($this->importer, $bundle, $id, $lang);
 

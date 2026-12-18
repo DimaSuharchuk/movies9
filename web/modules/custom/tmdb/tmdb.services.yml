@@ -67,10 +67,6 @@ services:
     class: Drupal\tmdb\builder\SearchMiniTeaserBuilder
     arguments:
       - '@person.avatar'
-  tmdb.nnm_helper:
-    class: Drupal\tmdb\NnmHelper
-    arguments:
-      - '@http_client'
   tmdb.series_runtime:
     class: Drupal\tmdb\SeriesRuntime
     arguments:

@@ -486,7 +486,6 @@ namespace PHPSTORM_META {
       'tmdb.season_builder' => '\Drupal\tmdb\SeasonBuilder',
       'tmdb.tmdb_field_lazy_builder' => '\Drupal\tmdb\TmdbFieldLazyBuilder',
       'tmdb.builder.search_mini_teaser' => '\Drupal\tmdb\builder\SearchMiniTeaserBuilder',
-      'tmdb.nnm_helper' => '\Drupal\tmdb\NnmHelper',
       'cache.toolbar' => '\Drupal\Core\Cache\CacheBackendInterface',
       'toolbar.page_cache_request_policy.allow_toolbar_path' => '\Drupal\toolbar\PageCache\AllowToolbarPath',
       'toolbar.menu_tree' => '\Drupal\toolbar\Menu\ToolbarMenuLinkTree',

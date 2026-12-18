@@ -2,10 +2,13 @@
 
 namespace Drupal\Tests\tmdb\Kernel;
 
+use Drupal\Core\Cache\Cache;
+use Drupal\Core\Field\EntityReferenceFieldItemListInterface;
 use Drupal\Core\Language\Language as DrupalLanguage;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
+use Drupal\node\Entity\Node;
 use Drupal\node\NodeInterface;
 use Drupal\tmdb\enum\TmdbLocalStorageType;
 use Drupal\tmdb\TmdbApiAdapter;
@@ -106,6 +109,39 @@ final class BuilderTest extends KernelTestBase {
       $last = $teasers->suggestions($type, 42, NodeBundle::movie, Language::en, $data, 3);
       $this->assertArrayNotHasKey('#more_button', $last);
     }
+  }
+
+  public function testMovieAfterUnavailableDetails(): void {
+    $adapter = $this->createMock(TmdbApiAdapter::class);
+    $adapter->expects($this->exactly(2))->method('getFullInfoByTmdbId')
+      ->willReturn([], ['common' => ['overview' => 'Recovered'], 'videos' => []]);
+    $this->container->set('tmdb.adapter', $adapter);
+
+    $movie = $this->createStub(Node::class);
+    $movie->method('id')->willReturn(42);
+    $movie->method('bundle')->willReturn('movie');
+    $movie->method('language')->willReturn(new DrupalLanguage(['id' => 'en']));
+    $movie->method('label')->willReturn('Movie');
+    $movie->method('getUntranslated')->willReturnSelf();
+    $genres = $this->createStub(EntityReferenceFieldItemListInterface::class);
+    $genres->method('referencedEntities')->willReturn([]);
+    $movie->method('__get')->willReturnMap([
+      ['field_genres', $genres],
+      ['field_tmdb_id', (object) ['value' => 603]],
+      ['field_approved', (object) ['value' => TRUE]],
+    ]);
+
+    $builder = $this->container->get('tmdb.media_page');
+    $failed = [];
+    $builder->build($failed, $movie, FALSE);
+    $this->assertSame(0, $failed['#cache']['max-age']);
+
+    $page = [];
+    $builder->build($page, $movie, FALSE);
+    $this->assertSame(Cache::PERMANENT, $page['#cache']['max-age']);
+    $this->assertSame('Recovered', $page['#media']['overview']);
+    $message = $page['initial_tab']['content']['#content'];
+    $this->assertContains('container', $message['#attributes']['class']);
   }
 
   public function testMovieHasNoSeasons(): void {

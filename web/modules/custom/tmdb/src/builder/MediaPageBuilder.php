@@ -56,6 +56,11 @@ final class MediaPageBuilder {
     }
 
     if (!$compact) {
+      // Retry incomplete pages on the next request after a TMDb failure.
+      if (!$data) {
+        $cache->setCacheMaxAge(0);
+      }
+
       $common = $data['common'] ?? [];
       $cache->addCacheContexts(['user.permissions', 'user.roles:verified', 'user.is_super_user']);
       $build['#media'] += [

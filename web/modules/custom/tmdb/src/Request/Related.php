@@ -6,8 +6,8 @@ use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\tmdb\Api;
 use Drupal\tmdb\enum\TmdbLocalStorageType;
+use Drupal\tmdb\storage\FilePath;
 use Drupal\tmdb\TeaserImporter;
-use Drupal\tmdb\TmdbLocalStorageFilePath;
 
 final readonly class Related extends Request {
 
@@ -44,14 +44,14 @@ final readonly class Related extends Request {
   }
 
   #[\Override]
-  public function path(): TmdbLocalStorageFilePath {
+  public function path(): FilePath {
     // Preserve the original directory order for each list.
     $folders = match ($this->type) {
       TmdbLocalStorageType::recommendations => [$this->lang->name, $this->bundle->name],
       TmdbLocalStorageType::similar => [$this->bundle->name, $this->lang->name],
     };
 
-    return new TmdbLocalStorageFilePath($this->type->value, "{$this->tmdb_id}_$this->page", $folders);
+    return new FilePath($this->type->value, "{$this->tmdb_id}_$this->page", $folders);
   }
 
 }

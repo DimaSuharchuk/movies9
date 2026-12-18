@@ -9,10 +9,8 @@ use Drupal\Core\Queue\QueueWorkerBase;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
-use Drupal\tmdb\storage\MovieTeaserStorage;
-use Drupal\tmdb\storage\TvTeaserStorage;
-use Drupal\tmdb\Teasers;
 use Drupal\tmdb\TeaserRefresh;
+use Drupal\tmdb\Teasers;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Tmdb\Exception\TmdbApiException;
 
@@ -27,10 +25,6 @@ final class RefreshTeaser extends QueueWorkerBase implements ContainerFactoryPlu
     array $configuration,
     string $plugin_id,
     array $plugin_definition,
-    #[Autowire(service: 'tmdb.movie_teaser_storage')]
-    private readonly MovieTeaserStorage $movies,
-    #[Autowire(service: 'tmdb.tv_teaser_storage')]
-    private readonly TvTeaserStorage $tv,
     #[Autowire(service: 'tmdb.teasers')]
     private readonly Teasers $teasers,
     private readonly TimeInterface $time,
@@ -43,7 +37,7 @@ final class RefreshTeaser extends QueueWorkerBase implements ContainerFactoryPlu
     [$name, $id, $language] = $data;
     $bundle = NodeBundle::from($name);
     $lang = Language::from($language);
-    $storage = $bundle === NodeBundle::movie ? $this->movies : $this->tv;
+    $storage = $this->teasers->storage($bundle);
     $row = $storage->loadMultiple([$id])[$id] ?? NULL;
 
     if (

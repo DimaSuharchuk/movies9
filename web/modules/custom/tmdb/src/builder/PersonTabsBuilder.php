@@ -11,7 +11,6 @@ use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\mvs\ImageBuilder;
 use Drupal\tmdb\enum\TmdbImageFormat;
-use Drupal\tmdb\TmdbTeaser;
 
 final class PersonTabsBuilder {
 
@@ -19,7 +18,7 @@ final class PersonTabsBuilder {
   use StringTranslationTrait;
 
   public function __construct(
-    private readonly TmdbTeaser $teasers,
+    private readonly TeaserBuilder $teasers,
   ) {}
 
   public function links(int $id, bool $gallery): array {
@@ -131,7 +130,7 @@ final class PersonTabsBuilder {
           NodeBundle::movie => $this->t('Movies', [], ['context' => 'Field label']),
           NodeBundle::tv => $this->t('TVs', [], ['context' => 'Field label']),
         },
-        '#items' => $this->teasers->buildTmdbTeasers($ids, $bundle, $lang),
+        '#items' => $this->teasers->build($ids, $bundle, $lang),
         '#use_container' => FALSE,
       ];
     }

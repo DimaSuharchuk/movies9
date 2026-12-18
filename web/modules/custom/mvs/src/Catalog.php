@@ -7,7 +7,7 @@ use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\mvs\enum\Language;
-use Drupal\tmdb\TmdbTeaser;
+use Drupal\tmdb\builder\TeaserBuilder;
 
 /**
  * Selects one random batch of published teasers in the content language.
@@ -20,7 +20,7 @@ final readonly class Catalog {
     private Connection $database,
     private EntityTypeManagerInterface $entities,
     private CacheBackendInterface $cache,
-    private TmdbTeaser $teasers,
+    private TeaserBuilder $teasers,
   ) {}
 
   public function genres(string $section, string $langcode): array {
@@ -139,7 +139,7 @@ final readonly class Catalog {
 
     foreach ($nodes as $id => $node) {
       if (isset($cards[$node->type][$node->tmdb_id])) {
-        $items[$id] = $cards[$node->type][$node->tmdb_id]['item'];
+        $items[$id] = $cards[$node->type][$node->tmdb_id];
       }
     }
 

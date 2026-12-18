@@ -33,4 +33,4 @@ services:
       - '@database'
       - '@entity_type.manager'
       - '@cache.data'
-      - '@tmdb.tmdb_teaser'
+      - '@tmdb.teaser_builder'

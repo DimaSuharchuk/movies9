@@ -4,7 +4,7 @@ namespace Drupal\tmdb\Request;
 
 use Drupal\mvs\enum\Language;
 use Drupal\tmdb\Api;
-use Drupal\tmdb\TmdbLocalStorageFilePath;
+use Drupal\tmdb\storage\FilePath;
 
 final readonly class Seasons extends Request {
 
@@ -57,8 +57,8 @@ final readonly class Seasons extends Request {
   }
 
   #[\Override]
-  public function path(): TmdbLocalStorageFilePath {
-    return new TmdbLocalStorageFilePath(
+  public function path(): FilePath {
+    return new FilePath(
       'seasons',
       "{$this->tv_tmdb_id}_{$this->season_number}_{$this->lang->name}"
     );

@@ -7,14 +7,15 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\mvs\DateHelper;
 use Drupal\mvs\enum\Language;
 use Drupal\tmdb\Api;
-use Drupal\tmdb\RequestExecutor;
-use Drupal\tmdb\Request\Search;
 use Drupal\tmdb\enum\TmdbSearchType;
+use Drupal\tmdb\Request\Search;
+use Drupal\tmdb\RequestExecutor;
+use Drupal\tmdb\storage\FilePath;
+use Drupal\tmdb\storage\FileStorage;
 use Drupal\tmdb\storage\MovieTeaserStorage;
 use Drupal\tmdb\storage\SearchStorage;
 use Drupal\tmdb\storage\TvTeaserStorage;
 use Drupal\tmdb\TeaserImporter;
-use Drupal\tmdb\TmdbLocalStorage;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Psr\Log\NullLogger;
@@ -56,7 +57,7 @@ final class SearchTest extends KernelTestBase {
       'results' => [],
     ]);
     $request = $this->search('м', Language::uk);
-    $storage = $this->createMock(TmdbLocalStorage::class);
+    $storage = $this->createMock(FileStorage::class);
     $storage->expects($this->exactly(2))->method('load')->willReturn(
       ['total_pages' => 2, 'total_results' => 21, 'results' => []],
       NULL,
@@ -91,7 +92,7 @@ final class SearchTest extends KernelTestBase {
 
   public function testRepeatedEmptySearch(): void {
     $this->setSetting('file_private_path', $this->siteDirectory . '/private');
-    $storage = new TmdbLocalStorage(Settings::getInstance());
+    $storage = new FileStorage(Settings::getInstance());
     $api = $this->createMock(SearchApi::class);
     $api->expects($this->exactly(2))->method('searchPersons')->willReturnMap([
       ['матрикс', ['language' => 'uk', 'page' => 1, 'include_adult' => TRUE], [
@@ -115,13 +116,45 @@ final class SearchTest extends KernelTestBase {
     }
   }
 
+  public function testStoredPages(): void {
+    $private = $this->siteDirectory . '/private';
+    $this->setSetting('file_private_path', $private);
+    $storage = new FileStorage(Settings::getInstance());
+    $first = $this->search('матриця', Language::uk)->path();
+    $second = $this->search('матриця', Language::uk, 2)->path();
+    $other = $this->search('матриця', Language::en, 2)->path();
+
+    $this->assertSame('search/uk/persons/матриця_1.bin', (string) $first);
+    $this->assertSame("$first.pages/2.bin", (string) $second);
+    $this->assertNull($storage->load($first));
+    $this->assertTrue($storage->save($first, ['page' => 1]));
+    $this->assertTrue($storage->save($second, ['page' => 2]));
+    $this->assertTrue($storage->save($other, ['page' => 2]));
+    $this->assertSame(['page' => 2], $storage->load($second));
+
+    $storage->deletePages($first);
+    $this->assertNull($storage->load($second));
+    $this->assertSame(['page' => 2], $storage->load($other));
+    $this->assertSame(['page' => 1], $storage->load($first));
+
+    file_put_contents("$private/tmdb_storage/$first", 'broken');
+    $this->assertNull($storage->load($first));
+    $this->assertTrue($storage->save($first, ['results' => []]));
+    $this->assertSame(['results' => []], $storage->load($first));
+  }
+
+  public function testInvalidFileName(): void {
+    $this->expectException(\InvalidArgumentException::class);
+    new FilePath('search', '../other');
+  }
+
   public function testSecondPage(): void {
     $api = $this->createMock(SearchApi::class);
     $api->expects($this->once())->method('searchPersons')
       ->with('matrix', ['language' => 'en', 'page' => 2, 'include_adult' => TRUE])
       ->willReturn(['total_pages' => 3, 'total_results' => 41, 'results' => []]);
     $request = $this->search('matrix', Language::en, 2);
-    $storage = $this->createMock(TmdbLocalStorage::class);
+    $storage = $this->createMock(FileStorage::class);
     $storage->expects($this->once())->method('save')
       ->with($this->callback(fn ($path) => str_ends_with((string) $path, '/2.bin')), $this->anything())
       ->willReturn(TRUE);
@@ -133,7 +166,7 @@ final class SearchTest extends KernelTestBase {
     $this->assertFalse($this->cache->fresh('matrix', Language::en, TmdbSearchType::persons));
   }
 
-  private function execute(SearchApi $search, TmdbLocalStorage $storage, Search $request): ?array {
+  private function execute(SearchApi $search, FileStorage $storage, Search $request): ?array {
     $client = $this->createStub(Client::class);
     $client->method('getSearchApi')->willReturn($search);
     $api = $this->createStub(Api::class);

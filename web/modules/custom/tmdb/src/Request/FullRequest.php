@@ -5,8 +5,8 @@ namespace Drupal\tmdb\Request;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\tmdb\Api;
+use Drupal\tmdb\storage\FilePath;
 use Drupal\tmdb\TeaserImporter;
-use Drupal\tmdb\TmdbLocalStorageFilePath;
 
 final readonly class FullRequest extends Request {
 
@@ -28,8 +28,8 @@ final readonly class FullRequest extends Request {
   }
 
   #[\Override]
-  public function path(): TmdbLocalStorageFilePath {
-    return new TmdbLocalStorageFilePath(
+  public function path(): FilePath {
+    return new FilePath(
       $this->bundle->name,
       "{$this->tmdb_id}_{$this->lang->name}"
     );

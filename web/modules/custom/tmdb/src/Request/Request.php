@@ -3,14 +3,14 @@
 namespace Drupal\tmdb\Request;
 
 use Drupal\tmdb\Api;
-use Drupal\tmdb\TmdbLocalStorage;
-use Drupal\tmdb\TmdbLocalStorageFilePath;
+use Drupal\tmdb\storage\FilePath;
+use Drupal\tmdb\storage\FileStorage;
 
 abstract readonly class Request {
 
   protected const array CAST_FIELDS = ['character', 'gender', 'id', 'name', 'profile_path'];
 
-  abstract public function path(): TmdbLocalStorageFilePath;
+  abstract public function path(): FilePath;
 
   abstract public function fetch(Api $api): array;
 
@@ -22,11 +22,11 @@ abstract readonly class Request {
     return $data;
   }
 
-  public function load(TmdbLocalStorage $storage, TmdbLocalStorageFilePath $path): ?array {
+  public function load(FileStorage $storage, FilePath $path): ?array {
     return $storage->load($path);
   }
 
-  public function save(TmdbLocalStorage $storage, TmdbLocalStorageFilePath $path, array $data): void {
+  public function save(FileStorage $storage, FilePath $path, array $data): void {
     $storage->save($path, $data);
   }
 

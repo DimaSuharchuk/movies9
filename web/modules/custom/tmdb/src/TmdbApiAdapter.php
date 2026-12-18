@@ -16,9 +16,7 @@ use Drupal\tmdb\Request\Related;
 use Drupal\tmdb\Request\Search;
 use Drupal\tmdb\Request\Seasons;
 use Drupal\tmdb\dto\MovieTeaser;
-use Drupal\tmdb\dto\MovieTeaserUpdate;
 use Drupal\tmdb\dto\TvTeaser;
-use Drupal\tmdb\dto\TvTeaserUpdate;
 use Drupal\tmdb\enum\TmdbLocalStorageType;
 use Drupal\tmdb\enum\TmdbSearchType;
 use Drupal\tmdb\storage\SearchStorage;
@@ -43,10 +41,6 @@ class TmdbApiAdapter {
     $id = $node->field_tmdb_id->value;
 
     return $id ? $this->getTeaser(NodeBundle::from($node->bundle()), $id) : NULL;
-  }
-
-  public function fetchTeaser(NodeBundle $bundle, int $id, Language $lang): MovieTeaserUpdate|TvTeaserUpdate {
-    return $this->teasers->fetch($bundle, $id, $lang);
   }
 
   public function ensureTeaser(NodeBundle $bundle, int $id, Language $lang): MovieTeaser|TvTeaser|null {
@@ -78,16 +72,6 @@ class TmdbApiAdapter {
 
   public function getTmdbIdByImdbId(string $imdb_id): ?array {
     return $this->executor->execute(new FindByImdbId($imdb_id));
-  }
-
-  public function getImdbId(NodeBundle $bundle, int $tmdb_id, bool $only_cached = FALSE): string {
-    $row = $this->getTeaser($bundle, $tmdb_id);
-
-    if (!$only_cached && ($row->imdb_id ?? NULL) === NULL) {
-      $row = $this->ensureTeaser($bundle, $tmdb_id, Language::en);
-    }
-
-    return $row->imdb_id ?? '';
   }
 
   public function getCommonFieldsByTmdbId(NodeBundle $bundle, int $tmdb_id, Language $lang, bool $only_cached = FALSE): ?array {

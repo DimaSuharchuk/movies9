@@ -7,12 +7,14 @@ use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\tmdb\Api;
 use Drupal\tmdb\enum\TmdbSearchType;
+use Drupal\tmdb\storage\FilePath;
+use Drupal\tmdb\storage\FileStorage;
 use Drupal\tmdb\storage\SearchStorage;
 use Drupal\tmdb\TeaserImporter;
-use Drupal\tmdb\TmdbLocalStorage;
-use Drupal\tmdb\TmdbLocalStorageFilePath;
 
 final readonly class Search extends Request {
+
+  private FilePath $file;
 
   public function __construct(
     private TeaserImporter $importer,
@@ -23,13 +25,21 @@ final readonly class Search extends Request {
     private string $query,
     private int $page = 1,
   ) {
-    if ($page < 1 || strpbrk($query, "/\\\0") !== FALSE) {
-      throw new \InvalidArgumentException('Invalid search phrase or page.');
+    if ($page < 1) {
+      throw new \InvalidArgumentException('Invalid search page.');
     }
+
+    $first = new FilePath('search', "{$query}_1", [$lang->name, $search_type->name]);
+    $this->file = $page === 1 ? $first : new FilePath($first->pages(), (string) $page);
   }
 
   #[\Override]
-  public function load(TmdbLocalStorage $storage, TmdbLocalStorageFilePath $path): ?array {
+  public function path(): FilePath {
+    return $this->file;
+  }
+
+  #[\Override]
+  public function load(FileStorage $storage, FilePath $path): ?array {
     if (!$this->cache->fresh($this->query, $this->lang, $this->search_type)) {
       return NULL;
     }
@@ -46,7 +56,7 @@ final readonly class Search extends Request {
   }
 
   #[\Override]
-  public function save(TmdbLocalStorage $storage, TmdbLocalStorageFilePath $path, array $data): void {
+  public function save(FileStorage $storage, FilePath $path, array $data): void {
     if (!isset($data['total_results']) || !$storage->save($path, $data)) {
       return;
     }
@@ -81,19 +91,6 @@ final readonly class Search extends Request {
       TmdbSearchType::persons => 'person',
       default => NULL,
     };
-  }
-
-  #[\Override]
-  public function path(): TmdbLocalStorageFilePath {
-    $first = new TmdbLocalStorageFilePath(
-      'search',
-      "{$this->query}_1",
-      [$this->lang->name, $this->search_type->name],
-    );
-
-    return $this->page === 1
-      ? $first
-      : new TmdbLocalStorageFilePath("$first.pages", (string) $this->page);
   }
 
   #[\Override]

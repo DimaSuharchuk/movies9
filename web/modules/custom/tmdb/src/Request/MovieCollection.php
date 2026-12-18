@@ -5,8 +5,8 @@ namespace Drupal\tmdb\Request;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\tmdb\Api;
+use Drupal\tmdb\storage\FilePath;
 use Drupal\tmdb\TeaserImporter;
-use Drupal\tmdb\TmdbLocalStorageFilePath;
 
 final readonly class MovieCollection extends Request {
 
@@ -47,8 +47,8 @@ final readonly class MovieCollection extends Request {
   }
 
   #[\Override]
-  public function path(): TmdbLocalStorageFilePath {
-    return new TmdbLocalStorageFilePath(
+  public function path(): FilePath {
+    return new FilePath(
       'movie_collection',
       "{$this->collection_id}_{$this->lang->name}"
     );

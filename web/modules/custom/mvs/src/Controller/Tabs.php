@@ -10,9 +10,9 @@ use Drupal\mvs\enum\NodeBundle;
 use Drupal\node\NodeInterface;
 use Drupal\tmdb\builder\MediaTabsBuilder;
 use Drupal\tmdb\builder\SeasonBuilder;
+use Drupal\tmdb\builder\TeaserBuilder;
 use Drupal\tmdb\enum\TmdbLocalStorageType;
 use Drupal\tmdb\TmdbApiAdapter;
-use Drupal\tmdb\TmdbTeaser;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -28,8 +28,8 @@ final readonly class Tabs implements ContainerInjectionInterface {
     private SeasonBuilder $seasons,
     #[Autowire(service: 'tmdb.adapter')]
     private TmdbApiAdapter $adapter,
-    #[Autowire(service: 'tmdb.tmdb_teaser')]
-    private TmdbTeaser $teasers,
+    #[Autowire(service: 'tmdb.teaser_builder')]
+    private TeaserBuilder $teasers,
   ) {}
 
   public function tab(NodeInterface $node_id, string $tab): array {

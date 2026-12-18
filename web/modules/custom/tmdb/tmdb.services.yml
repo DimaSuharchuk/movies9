@@ -45,22 +45,20 @@ services:
       - '@datetime.time'
       - '@cache_tags.invalidator'
   tmdb.local_storage:
-    class: Drupal\tmdb\TmdbLocalStorage
+    class: Drupal\tmdb\storage\FileStorage
     arguments: ['@settings']
   tmdb.teaser_refresh:
     class: Drupal\tmdb\TeaserRefresh
     arguments:
       - '@queue'
       - '@keyvalue.expirable'
-  tmdb.tmdb_teaser:
-    class: Drupal\tmdb\TmdbTeaser
+  tmdb.teaser_builder:
+    class: Drupal\tmdb\builder\TeaserBuilder
     arguments:
-      - '@tmdb.movie_teaser_storage'
-      - '@tmdb.tv_teaser_storage'
+      - '@tmdb.teasers'
       - '@imdb.rating'
       - '@datetime.time'
       - '@tmdb.teaser_refresh'
-      - '@tmdb.tmdb_field_lazy_builder'
   tmdb.season_builder:
     class: Drupal\tmdb\builder\SeasonBuilder
     arguments:
@@ -69,11 +67,6 @@ services:
       - '@time_helper'
       - '@tmdb.season_metadata'
       - '@tmdb.credits'
-  tmdb.tmdb_field_lazy_builder:
-    class: Drupal\tmdb\TmdbFieldLazyBuilder
-    arguments:
-      - '@tmdb.adapter'
-      - '@imdb.rating'
   tmdb.builder.search_mini_teaser:
     class: Drupal\tmdb\builder\SearchMiniTeaserBuilder
     arguments:
@@ -108,7 +101,7 @@ services:
     class: Drupal\tmdb\builder\MediaTabsBuilder
     arguments:
       - '@tmdb.adapter'
-      - '@tmdb.tmdb_teaser'
+      - '@tmdb.teaser_builder'
       - '@tmdb.season_builder'
       - '@tmdb.credits'
       - '@tmdb.collection'
@@ -120,7 +113,7 @@ services:
     class: Drupal\tmdb\builder\CollectionBuilder
     arguments:
       - '@tmdb.adapter'
-      - '@tmdb.tmdb_teaser'
+      - '@tmdb.teaser_builder'
   tmdb.person_page:
     class: Drupal\tmdb\builder\PersonPageBuilder
     arguments:
@@ -131,4 +124,4 @@ services:
   tmdb.person_tabs:
     class: Drupal\tmdb\builder\PersonTabsBuilder
     arguments:
-      - '@tmdb.tmdb_teaser'
+      - '@tmdb.teaser_builder'

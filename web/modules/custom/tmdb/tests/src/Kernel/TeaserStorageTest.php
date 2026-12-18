@@ -10,22 +10,20 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\tmdb\Api;
-use Drupal\tmdb\enum\TmdbLocalStorageType;
-use Drupal\tmdb\Request\FullRequest;
-use Drupal\tmdb\Request\Related;
-use Drupal\tmdb\Request\MovieCollection;
-use Drupal\tmdb\Teasers;
-use Drupal\tmdb\Request\Person;
+use Drupal\tmdb\builder\TeaserBuilder;
 use Drupal\tmdb\Controller\TeaserMetadataController;
 use Drupal\tmdb\dto\MovieTeaserUpdate;
 use Drupal\tmdb\dto\TvTeaserUpdate;
+use Drupal\tmdb\enum\TmdbLocalStorageType;
+use Drupal\tmdb\Request\FullRequest;
+use Drupal\tmdb\Request\MovieCollection;
+use Drupal\tmdb\Request\Person;
+use Drupal\tmdb\Request\Related;
 use Drupal\tmdb\storage\MovieTeaserStorage;
 use Drupal\tmdb\storage\TvTeaserStorage;
 use Drupal\tmdb\TeaserImporter;
 use Drupal\tmdb\TeaserRefresh;
-use Drupal\tmdb\TmdbApiAdapter;
-use Drupal\tmdb\TmdbFieldLazyBuilder;
-use Drupal\tmdb\TmdbTeaser;
+use Drupal\tmdb\Teasers;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Psr\Log\NullLogger;
@@ -154,18 +152,19 @@ final class TeaserStorageTest extends KernelTestBase {
     $this->assertSame(2005, $series->end_year);
     $this->assertSame([], $tv->loadMultiple([2]));
 
-    $adapter = $this->createMock(TmdbApiAdapter::class);
-    $adapter->expects($this->once())
-      ->method('fetchTeaser')
-      ->with(NodeBundle::movie, 2, Language::en)
-      ->willReturn(new MovieTeaserUpdate(2, title_en: 'Missing', imdb_id: ''));
+    $api = $this->createMock(Api::class);
+    $api->expects($this->once())
+      ->method('details')
+      ->with(NodeBundle::movie, 2, ['language' => 'en'])
+      ->willReturn(['id' => 2, 'title' => 'Missing', 'imdb_id' => NULL]);
+    $teasers = new Teasers($api, $importer, $movies, $tv, new NullLogger());
 
     $ratings = $this->createMock(ImdbRating::class);
     $ratings->expects($this->exactly(2))
       ->method('getRatingMultiple')
       ->willReturn(['tt1234567' => 7.2, 'tt12345678' => 8.3]);
 
-    $controller = new TeaserMetadataController($movies, $tv, $adapter, $ratings, new NullLogger());
+    $controller = new TeaserMetadataController($teasers, $ratings, new NullLogger());
     $request = Request::create('/', 'POST', content: '["movie:1","tv:1","movie:2","movie:2"]');
     $response = $controller->load($request);
     $items = json_decode($response->getContent(), TRUE);
@@ -294,22 +293,26 @@ final class TeaserStorageTest extends KernelTestBase {
     $movies = new MovieTeaserStorage($database, $time, $invalidator);
     $tv = new TvTeaserStorage($database, $time, $invalidator);
     $ratings = $this->createMock(ImdbRating::class);
-    $adapter = $this->createStub(TmdbApiAdapter::class);
     $refresh = new TeaserRefresh($this->container->get('queue'), $this->container->get('keyvalue.expirable'));
-    $builder = new TmdbTeaser($movies, $tv, $ratings, $time, $refresh, new TmdbFieldLazyBuilder($adapter, $ratings));
+    $api = $this->createMock(Api::class);
+    $api->expects($this->never())->method('details');
+    $teasers = new Teasers($api, new TeaserImporter($movies, $tv), $movies, $tv, new NullLogger());
+    $builder = new TeaserBuilder($teasers, $ratings, $time, $refresh);
 
     $movies->saveMultiple(new MovieTeaserUpdate(7, title_en: 'Movie', imdb_id: 'tt1234567'));
     $tv->saveMultiple(new TvTeaserUpdate(7, title_en: 'Series', imdb_id: 'tt7654321'));
 
-    $ratings->expects($this->once())->method('preload')->with(['tt1234567', 'tt7654321']);
-    $ratings->expects($this->exactly(2))->method('getRating')->willReturn(7.5);
+    $ratings->expects($this->once())->method('getRatingMultiple')
+      ->with(['tt1234567', 'tt7654321'])
+      ->willReturn(['tt1234567' => 7.5, 'tt7654321' => 8.5]);
 
     $cards = $builder->cards(['movie' => [7], 'tv' => [7]], Language::en);
 
-    $this->assertSame('Movie', $cards['movie'][7]['item']['title']);
-    $this->assertSame('Series', $cards['tv'][7]['item']['title']);
-    $this->assertSame($movies->cacheTag(7), $cards['movie'][7]['tag']);
-    $this->assertSame($tv->cacheTag(7), $cards['tv'][7]['tag']);
+    $this->assertSame('Movie', $cards['movie'][7]['title']);
+    $this->assertSame('Series', $cards['tv'][7]['title']);
+    $this->assertSame(7.5, $cards['movie'][7]['imdb_rating']);
+    $this->assertSame(8.5, $cards['tv'][7]['imdb_rating']);
+    $this->assertNull($cards['tv'][7]['original_title']);
   }
 
   public function testRetryAfterFailedEnqueue(): void {
@@ -334,14 +337,15 @@ final class TeaserStorageTest extends KernelTestBase {
     $movies = new MovieTeaserStorage($database, $time, $invalidator);
     $tv = new TvTeaserStorage($database, $time, $invalidator);
     $ratings = $this->createMock(ImdbRating::class);
-    $ratings->expects($this->once())->method('preload')->with(['tt1234567']);
-    $ratings->expects($this->once())->method('getRating')->willReturn(7.5);
+    $ratings->expects($this->once())->method('getRatingMultiple')
+      ->with(['tt1234567'])
+      ->willReturn(['tt1234567' => 7.5]);
 
-    $adapter = $this->createMock(TmdbApiAdapter::class);
-    $adapter->expects($this->never())->method('getCommonFieldsByTmdbId');
-    $adapter->expects($this->never())->method('getImdbId');
     $refresh = new TeaserRefresh($this->container->get('queue'), $this->container->get('keyvalue.expirable'));
-    $builder = new TmdbTeaser($movies, $tv, $ratings, $time, $refresh, new TmdbFieldLazyBuilder($adapter, $ratings));
+    $api = $this->createMock(Api::class);
+    $api->expects($this->never())->method('details');
+    $teasers = new Teasers($api, new TeaserImporter($movies, $tv), $movies, $tv, new NullLogger());
+    $builder = new TeaserBuilder($teasers, $ratings, $time, $refresh);
 
     $movies->saveMultiple(
       new MovieTeaserUpdate(1, title_uk: 'Фільм', title_en: 'Movie', poster_uk: 'aBc', imdb_id: 'tt1234567'),
@@ -352,13 +356,24 @@ final class TeaserStorageTest extends KernelTestBase {
       ->condition('tmdb_id', 2)
       ->execute();
 
-    [$build] = $builder->buildTmdbTeasers([2, 1], NodeBundle::movie, Language::uk);
+    [$build] = $builder->build([2, 1, 2], NodeBundle::movie, Language::uk);
 
     $this->assertArrayNotHasKey('keys', $build['#cache']);
     $this->assertContains('imdb:ratings', $build['#cache']['tags']);
     $this->assertContains($movies->cacheTag(1), $build['#cache']['tags']);
 
-    $this->assertSame([2, 1], array_column($build['#items'], 'tmdb_id'));
+    $this->assertSame([2, 1, 2], array_column($build['#items'], 'tmdb_id'));
+    $pending = $build['#items'][0];
+    $this->assertSame(['languages'], $build['#cache']['contexts']);
+    $this->assertContains('js--node-imdb-rating-placeholder', $pending['imdb_rating']['#attributes']['class']);
+    $this->assertContains('js--node-original-title-placeholder', $pending['original_title']['#attributes']['class']);
+
+    foreach (['imdb_rating', 'original_title'] as $field) {
+      $this->assertSame(2, $pending[$field]['#attributes']['data-id']);
+      $this->assertSame('movie', $pending[$field]['#attributes']['data-bundle']);
+      $this->assertSame(['tmdb/tmdb_field_post_update'], $pending[$field]['#attached']['library']);
+    }
+
     $this->assertSame('Другий', $build['#items'][0]['title']);
     $this->assertSame('/aBc.jpg', $build['#items'][1]['poster']);
     $this->assertSame(7.5, $build['#items'][1]['imdb_rating']);

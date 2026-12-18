@@ -7,7 +7,6 @@ use Drupal\mvs\enum\NodeBundle;
 use Drupal\mvs\ImageBuilder;
 use Drupal\tmdb\enum\TmdbImageFormat;
 use Drupal\tmdb\TmdbApiAdapter;
-use Drupal\tmdb\TmdbTeaser;
 
 final readonly class CollectionBuilder {
 
@@ -15,7 +14,7 @@ final readonly class CollectionBuilder {
 
   public function __construct(
     private TmdbApiAdapter $adapter,
-    private TmdbTeaser $teasers,
+    private TeaserBuilder $teasers,
   ) {}
 
   public function build(int $id, Language $lang): array {
@@ -28,7 +27,7 @@ final readonly class CollectionBuilder {
     $build = [
       '#theme' => 'collection',
       '#title' => $collection['name'],
-      '#items' => $this->teasers->buildTmdbTeasers($collection['movies'], NodeBundle::movie, $lang),
+      '#items' => $this->teasers->build($collection['movies'], NodeBundle::movie, $lang),
     ];
 
     if ($poster = $collection['poster_path'] ?? NULL) {

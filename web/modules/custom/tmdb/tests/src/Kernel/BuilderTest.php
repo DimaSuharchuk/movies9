@@ -92,7 +92,7 @@ final class BuilderTest extends KernelTestBase {
   }
 
   public function testSuggestionsPager(): void {
-    $teasers = $this->container->get('tmdb.tmdb_teaser');
+    $teasers = $this->container->get('tmdb.teaser_builder');
     $data = ['results' => [], 'total_pages' => 3];
 
     foreach (TmdbLocalStorageType::cases() as $type) {

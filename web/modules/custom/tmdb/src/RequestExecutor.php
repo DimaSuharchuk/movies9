@@ -3,6 +3,7 @@
 namespace Drupal\tmdb;
 
 use Drupal\tmdb\Request\Request;
+use Drupal\tmdb\storage\FileStorage;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Log\LoggerInterface;
 use Tmdb\Exception\TmdbApiException;
@@ -13,7 +14,7 @@ final class RequestExecutor {
 
   public function __construct(
     private readonly Api $api,
-    private readonly TmdbLocalStorage $storage,
+    private readonly FileStorage $storage,
     private readonly LoggerInterface $logger,
   ) {
   }

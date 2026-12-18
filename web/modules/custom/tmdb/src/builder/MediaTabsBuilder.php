@@ -10,7 +10,6 @@ use Drupal\mvs\enum\NodeBundle;
 use Drupal\node\NodeInterface;
 use Drupal\tmdb\enum\TmdbLocalStorageType;
 use Drupal\tmdb\TmdbApiAdapter;
-use Drupal\tmdb\TmdbTeaser;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class MediaTabsBuilder {
@@ -19,7 +18,7 @@ final class MediaTabsBuilder {
 
   public function __construct(
     private readonly TmdbApiAdapter $adapter,
-    private readonly TmdbTeaser $teasers,
+    private readonly TeaserBuilder $teasers,
     private readonly SeasonBuilder $seasons,
     private readonly CreditsBuilder $credits,
     private readonly CollectionBuilder $collections,

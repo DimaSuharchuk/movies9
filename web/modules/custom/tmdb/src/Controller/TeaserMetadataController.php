@@ -8,9 +8,7 @@ use Drupal\imdb\Id;
 use Drupal\imdb\ImdbRating;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
-use Drupal\tmdb\storage\MovieTeaserStorage;
-use Drupal\tmdb\storage\TvTeaserStorage;
-use Drupal\tmdb\TmdbApiAdapter;
+use Drupal\tmdb\Teasers;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -27,12 +25,8 @@ final readonly class TeaserMetadataController implements ContainerInjectionInter
   private const int MAX_ITEMS = 8;
 
   public function __construct(
-    #[Autowire(service: 'tmdb.movie_teaser_storage')]
-    private MovieTeaserStorage $movies,
-    #[Autowire(service: 'tmdb.tv_teaser_storage')]
-    private TvTeaserStorage $tv,
-    #[Autowire(service: 'tmdb.adapter')]
-    private TmdbApiAdapter $adapter,
+    #[Autowire(service: 'tmdb.teasers')]
+    private Teasers $teasers,
     #[Autowire(service: 'imdb.rating')]
     private ImdbRating $ratings,
     #[Autowire(service: 'logger.channel.tmdb')]
@@ -45,17 +39,17 @@ final readonly class TeaserMetadataController implements ContainerInjectionInter
 
     foreach ($groups as $name => $keys) {
       $bundle = NodeBundle::from($name);
-      $storage = $bundle === NodeBundle::movie ? $this->movies : $this->tv;
-      $teasers = $storage->loadMultiple(array_keys($keys));
+      $storage = $this->teasers->storage($bundle);
+      $rows = $storage->loadMultiple(array_keys($keys));
       $updates = [];
 
       foreach ($keys as $id => $key) {
-        $title = $teasers[$id]->title_en ?? NULL;
-        $imdb_id = $teasers[$id]->imdb_id ?? NULL;
+        $title = $rows[$id]->title_en ?? NULL;
+        $imdb_id = $rows[$id]->imdb_id ?? NULL;
 
         if (!$title || $imdb_id === NULL) {
           try {
-            $update = $this->adapter->fetchTeaser($bundle, $id, Language::en);
+            $update = $this->teasers->fetch($bundle, $id, Language::en);
             $updates[] = $update;
 
             if (is_string($update->title_en)) {

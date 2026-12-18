@@ -4,7 +4,7 @@ namespace Drupal\tmdb\Request;
 
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\tmdb\Api;
-use Drupal\tmdb\TmdbLocalStorageFilePath;
+use Drupal\tmdb\storage\FilePath;
 use Tmdb\Exception\TmdbApiException;
 
 final readonly class FindByImdbId extends Request {
@@ -43,8 +43,8 @@ final readonly class FindByImdbId extends Request {
   }
 
   #[\Override]
-  public function path(): TmdbLocalStorageFilePath {
-    return new TmdbLocalStorageFilePath('get_tmdb_id_from_imdb_id', $this->imdb_id);
+  public function path(): FilePath {
+    return new FilePath('get_tmdb_id_from_imdb_id', $this->imdb_id);
   }
 
 }

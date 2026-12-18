@@ -1,9 +1,9 @@
 <?php
 
-namespace Drupal\tmdb;
+namespace Drupal\tmdb\builder;
 
 use Drupal\Component\Datetime\TimeInterface;
-use Drupal\Core\Cache\Cache;
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Htmx\Htmx;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
@@ -11,22 +11,20 @@ use Drupal\imdb\ImdbRating;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\tmdb\enum\TmdbLocalStorageType;
-use Drupal\tmdb\storage\MovieTeaserStorage;
-use Drupal\tmdb\storage\TvTeaserStorage;
+use Drupal\tmdb\TeaserRefresh;
+use Drupal\tmdb\Teasers;
 
-class TmdbTeaser {
+final class TeaserBuilder {
 
   use StringTranslationTrait;
 
   private const int RETRY_AFTER = 300;
 
   public function __construct(
-    private readonly MovieTeaserStorage $movies,
-    private readonly TvTeaserStorage $tv,
+    private readonly Teasers $teasers,
     private readonly ImdbRating $ratings,
     private readonly TimeInterface $time,
     private readonly TeaserRefresh $refresh,
-    private readonly TmdbFieldLazyBuilder $tmdb_lazy,
   ) {
   }
 
@@ -40,7 +38,7 @@ class TmdbTeaser {
   ): array {
     $build = [
       '#theme' => 'tmdb_attachable_teasers',
-      '#items' => $this->buildTmdbTeasers($data['results'] ?? [], $bundle, $lang),
+      '#items' => $this->build($data['results'] ?? [], $bundle, $lang),
     ];
 
     if (($data['total_pages'] ?? 1) <= $page) {
@@ -73,36 +71,35 @@ class TmdbTeaser {
    * @param int[] $ids
    *   TMDb IDs in display order.
    */
-  public function buildTmdbTeasers(array $ids, NodeBundle $bundle, Language $lang): array {
+  public function build(array $ids, NodeBundle $bundle, Language $lang): array {
     if (!$ids) {
       return [];
     }
 
     $name = $bundle->value;
-    $cards = $this->cards([$name => $ids], $lang);
+    $cache = new CacheableMetadata();
+    $cache->setCacheContexts(['languages']);
+    $cards = $this->cards([$name => $ids], $lang, $cache);
+    $storage = $this->teasers->storage($bundle);
     $tags = ['imdb:ratings'];
-    $max_age = Cache::PERMANENT;
     $items = [];
 
     foreach ($ids as $id) {
-      $card = $cards[$name][$id] ?? NULL;
-      $tags[] = $card['tag'] ?? "tmdb_{$name}_teaser:$id";
-      $max_age = Cache::mergeMaxAges($max_age, $card['ttl'] ?? self::RETRY_AFTER);
+      $tags[] = $storage->cacheTag($id);
 
-      if ($card) {
-        $items[] = $card['item'];
+      if (isset($cards[$name][$id])) {
+        $items[] = $cards[$name][$id];
       }
     }
 
-    return [[
+    $cache->addCacheTags($tags);
+    $build = [
       '#theme' => 'tmdb_teasers',
       '#items' => $items,
-      '#cache' => [
-        'contexts' => ['languages'],
-        'tags' => $tags,
-        'max-age' => $max_age,
-      ],
-    ]];
+    ];
+    $cache->applyTo($build);
+
+    return [$build];
   }
 
   /**
@@ -111,26 +108,26 @@ class TmdbTeaser {
    * @param array<string, int[]> $groups
    *   TMDb IDs grouped by bundle.
    *
-   * @return array<string, array<int, array{item: array, tag: string, ttl: int}>>
+   * @return array<string, array<int, array>>
+   *   Cards keyed by bundle and TMDb ID, in display order.
    */
-  public function cards(array $groups, Language $lang): array {
+  public function cards(array $groups, Language $lang, ?CacheableMetadata $cache = NULL): array {
     $loaded = [];
-    $ratings = [];
+    $imdb_ids = [];
     $cards = [];
     $now = $this->time->getRequestTime();
 
     foreach ($groups as $name => $ids) {
-      $storage = $name === NodeBundle::movie->value ? $this->movies : $this->tv;
-      $loaded[$name] = $storage->loadMultiple($ids);
+      $loaded[$name] = $this->teasers->storage(NodeBundle::from($name))->loadMultiple($ids);
 
       foreach ($loaded[$name] as $row) {
         if ($row->imdb_id) {
-          $ratings[$row->imdb_id] = $row->imdb_id;
+          $imdb_ids[$row->imdb_id] = $row->imdb_id;
         }
       }
     }
 
-    $this->ratings->preload(array_values($ratings));
+    $ratings = $this->ratings->getRatingMultiple(array_values($imdb_ids));
 
     foreach ($groups as $name => $ids) {
       $bundle = NodeBundle::from($name);
@@ -146,24 +143,26 @@ class TmdbTeaser {
           $ttl = self::RETRY_AFTER;
         }
 
+        $cache?->mergeCacheMaxAge($ttl);
+
         if (!$title) {
           continue;
         }
 
         $rating = match ($row->imdb_id) {
-          NULL => $this->tmdb_lazy->ratingPlaceholder($bundle->value, $id),
+          NULL => $this->placeholder($name, $id, rating: TRUE),
           '' => '–',
-          default => $this->ratings->getRating($row->imdb_id),
+          default => $ratings[$row->imdb_id] ?? 0.0,
         };
 
         $original_title = NULL;
 
         if ($lang !== Language::en) {
           $original_title = $row->title_en
-            ?? $this->tmdb_lazy->originalTitlePlaceholder($bundle->value, $id);
+            ?? $this->placeholder($name, $id, rating: FALSE);
         }
 
-        $item = [
+        $cards[$name][$id] = [
           'bundle' => $bundle->value,
           'tmdb_id' => $id,
           'poster' => $row->posterPath($lang),
@@ -171,16 +170,29 @@ class TmdbTeaser {
           'imdb_rating' => $rating,
           'original_title' => $original_title,
         ];
-
-        $cards[$name][$id] = [
-          'item' => $item,
-          'tag' => "tmdb_{$name}_teaser:$id",
-          'ttl' => $ttl,
-        ];
       }
     }
 
     return $cards;
+  }
+
+  private function placeholder(string $bundle, int $id, bool $rating): array {
+    $loader = ['#type' => 'component', '#component' => 'movies:inline-loader'];
+
+    return [
+      '#type' => 'container',
+      '#attributes' => [
+        'class' => $rating
+          ? ['js--node-imdb-rating-placeholder']
+          : ['js--node-original-title-placeholder', 'field', 'field-original-title'],
+        'data-bundle' => $bundle,
+        'data-id' => $id,
+      ],
+      'pending' => $rating
+        ? ['#theme' => 'field_with_label', '#label' => 'imdb', '#content' => $loader]
+        : $loader,
+      '#attached' => ['library' => ['tmdb/tmdb_field_post_update']],
+    ];
   }
 
 }

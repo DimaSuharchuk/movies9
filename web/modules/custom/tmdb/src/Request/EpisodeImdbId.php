@@ -3,7 +3,7 @@
 namespace Drupal\tmdb\Request;
 
 use Drupal\tmdb\Api;
-use Drupal\tmdb\TmdbLocalStorageFilePath;
+use Drupal\tmdb\storage\FilePath;
 
 final readonly class EpisodeImdbId extends Request {
 
@@ -27,8 +27,8 @@ final readonly class EpisodeImdbId extends Request {
   }
 
   #[\Override]
-  public function path(): TmdbLocalStorageFilePath {
-    return new TmdbLocalStorageFilePath(
+  public function path(): FilePath {
+    return new FilePath(
       'episode_imdb_ids',
       "{$this->tv_tmdb_id}_{$this->season_number}_$this->episode_number"
     );

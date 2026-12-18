@@ -30,7 +30,7 @@ final readonly class Teasers {
     return $this->storage($bundle)->load($id);
   }
 
-  private function storage(NodeBundle $bundle): MovieTeaserStorage|TvTeaserStorage {
+  public function storage(NodeBundle $bundle): MovieTeaserStorage|TvTeaserStorage {
     return $bundle === NodeBundle::movie ? $this->movies : $this->tv;
   }
 

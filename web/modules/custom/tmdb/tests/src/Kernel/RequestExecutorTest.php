@@ -7,8 +7,8 @@ use Drupal\mvs\enum\NodeBundle;
 use Drupal\tmdb\Api;
 use Drupal\tmdb\Request\FindByImdbId;
 use Drupal\tmdb\RequestExecutor;
-use Drupal\tmdb\TmdbLocalStorage;
-use Drupal\tmdb\TmdbLocalStorageFilePath;
+use Drupal\tmdb\storage\FilePath;
+use Drupal\tmdb\storage\FileStorage;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Psr\Log\LoggerInterface;
@@ -22,10 +22,10 @@ use Tmdb\Exception\UnexpectedResponseException;
 final class RequestExecutorTest extends KernelTestBase {
 
   public function testFailedRequestCanBeRetried(): void {
-    $storage = $this->createMock(TmdbLocalStorage::class);
+    $storage = $this->createMock(FileStorage::class);
     $storage->expects($this->exactly(3))->method('load')->willReturn(NULL);
     $storage->expects($this->once())->method('save')->with(
-      $this->isInstanceOf(TmdbLocalStorageFilePath::class),
+      $this->isInstanceOf(FilePath::class),
       ['type' => 'movie', 'tmdb_id' => 7],
     );
 
@@ -49,7 +49,7 @@ final class RequestExecutorTest extends KernelTestBase {
   }
 
   public function testMissingResource(): void {
-    $storage = $this->createMock(TmdbLocalStorage::class);
+    $storage = $this->createMock(FileStorage::class);
     $storage->expects($this->once())->method('load')->willReturn(NULL);
     $storage->expects($this->never())->method('save');
     $find = $this->createMock(Find::class);
@@ -62,7 +62,7 @@ final class RequestExecutorTest extends KernelTestBase {
   }
 
   public function testLocalHitDoesNotCreateClient(): void {
-    $storage = $this->createStub(TmdbLocalStorage::class);
+    $storage = $this->createStub(FileStorage::class);
     $storage->method('load')->willReturn(['type' => 'tv', 'tmdb_id' => 42]);
     $api = $this->createMock(Api::class);
     $api->expects($this->never())->method('client');

@@ -3,6 +3,8 @@
 namespace Drupal\Tests\tmdb\Kernel;
 
 use Drupal\Core\Cache\CacheTagsInvalidatorInterface;
+use Drupal\Core\Queue\QueueFactory;
+use Drupal\Core\Queue\QueueInterface;
 use Drupal\imdb\ImdbRating;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mvs\enum\Language;
@@ -261,6 +263,21 @@ final class TeaserStorageTest extends KernelTestBase {
     $this->assertSame('Series', $cards['tv'][7]['item']['title']);
     $this->assertSame($movies->cacheTag(7), $cards['movie'][7]['tag']);
     $this->assertSame($tv->cacheTag(7), $cards['tv'][7]['tag']);
+  }
+
+  public function testRetryAfterFailedEnqueue(): void {
+    $queue = $this->createMock(QueueInterface::class);
+    $queue->expects($this->exactly(2))->method('createItem')
+      ->with(['movie', 42, 'uk'])
+      ->willReturn(FALSE, 1);
+    $queues = $this->createStub(QueueFactory::class);
+    $queues->method('get')->willReturn($queue);
+    $refresh = new TeaserRefresh($queues, $this->container->get('keyvalue.expirable'));
+
+    // Retry the failed insert, then suppress duplicates after success.
+    $refresh->schedule(NodeBundle::movie, 42, Language::uk);
+    $refresh->schedule(NodeBundle::movie, 42, Language::uk);
+    $refresh->schedule(NodeBundle::movie, 42, Language::uk);
   }
 
   public function testRenderList(): void {

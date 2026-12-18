@@ -2,6 +2,7 @@
 
 namespace Drupal\tmdb\Controller;
 
+use Drupal\Core\DependencyInjection\AutowireTrait;
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
 use Drupal\imdb\Id;
 use Drupal\imdb\ImdbRating;
@@ -11,7 +12,7 @@ use Drupal\tmdb\storage\MovieTeaserStorage;
 use Drupal\tmdb\storage\TvTeaserStorage;
 use Drupal\tmdb\TmdbApiAdapter;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -21,25 +22,22 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
  */
 final readonly class TeaserMetadataController implements ContainerInjectionInterface {
 
+  use AutowireTrait;
+
   private const int MAX_ITEMS = 8;
 
   public function __construct(
+    #[Autowire(service: 'tmdb.movie_teaser_storage')]
     private MovieTeaserStorage $movies,
+    #[Autowire(service: 'tmdb.tv_teaser_storage')]
     private TvTeaserStorage $tv,
+    #[Autowire(service: 'tmdb.adapter')]
     private TmdbApiAdapter $adapter,
+    #[Autowire(service: 'imdb.rating')]
     private ImdbRating $ratings,
+    #[Autowire(service: 'logger.channel.tmdb')]
     private LoggerInterface $logger,
   ) {}
-
-  public static function create(ContainerInterface $container): TeaserMetadataController {
-    return new self(
-      $container->get('tmdb.movie_teaser_storage'),
-      $container->get('tmdb.tv_teaser_storage'),
-      $container->get('tmdb.adapter'),
-      $container->get('imdb.rating'),
-      $container->get('logger.factory')->get('tmdb'),
-    );
-  }
 
   public function load(Request $request): JsonResponse {
     $groups = $this->parseKeys($request->toArray());

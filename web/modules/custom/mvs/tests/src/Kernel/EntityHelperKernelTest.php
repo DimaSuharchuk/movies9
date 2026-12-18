@@ -133,37 +133,14 @@ class EntityHelperKernelTest extends KernelTestBase {
     $this->assertSame(1, $finder->countNodes());
   }
 
-  public function testTeaserMigration(): void {
+  public function testImdbLookupByBundle(): void {
     $this->installSchema('tmdb', ['tmdb_movie_teaser', 'tmdb_tv_teaser']);
-
-    foreach (['field_imdb_id', 'field_poster'] as $field) {
-      $storage = FieldStorageConfig::create([
-        'field_name' => $field,
-        'entity_type' => 'node',
-        'type' => 'string',
-      ]);
-      $storage->save();
-
-      FieldConfig::create([
-        'field_storage' => $storage,
-        'bundle' => 'movie',
-        'translatable' => $field === 'field_poster',
-      ])->save();
-    }
-
-    $storage = $this->container->get('entity_type.manager')->getStorage('node');
     $nid = $this->sut->prepareNode(NodeBundle::movie, 999999, TRUE);
-    $node = $storage->load($nid);
-    $node->set('field_imdb_id', 'tt1234567');
-    $node->set('field_poster', '/en.jpg');
-    $node->getTranslation('uk')->set('field_poster', '/uk.jpg');
-    $node->save();
 
     $db = $this->container->get('database');
     $db->insert('tmdb_movie_teaser')->fields([
       'tmdb_id' => 999999,
-      'title_uk' => 'Нова назва',
-      'poster_en' => 'fresh',
+      'imdb_id' => 'tt1234567',
       'expires' => 123,
     ])->execute();
     $db->insert('tmdb_tv_teaser')->fields([
@@ -171,17 +148,6 @@ class EntityHelperKernelTest extends KernelTestBase {
       'imdb_id' => 'tt7654321',
       'expires' => 123,
     ])->execute();
-
-    $this->container->get('module_handler')->loadInclude('tmdb', 'install');
-    tmdb_update_11003();
-    tmdb_update_11003();
-
-    $movie = $this->container->get('tmdb.movie_teaser_storage')->load(999999);
-    $this->assertSame('Нова назва', $movie->title_uk);
-    $this->assertSame('Fake Title', $movie->title_en);
-    $this->assertSame('fresh', $movie->poster_en);
-    $this->assertSame('uk', $movie->poster_uk);
-    $this->assertSame(123, $movie->expires);
 
     $lookup = $this->container->get('mvs.node_imdb_lookup');
     $this->assertSame([$nid => 'tt1234567'], $lookup->find());

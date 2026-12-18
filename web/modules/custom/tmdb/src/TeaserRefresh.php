@@ -14,15 +14,26 @@ final readonly class TeaserRefresh {
   public function __construct(
     private QueueFactory $queues,
     private KeyValueExpirableFactoryInterface $keys,
-  ) {
-  }
+  ) {}
 
   public function schedule(NodeBundle $bundle, int $id, Language $lang): void {
     $pending = $this->keys->get(self::QUEUE);
-    $key = $bundle->value . ':' . $id . ':' . $lang->value;
+    $item = [$bundle->value, $id, $lang->value];
+    $key = implode(':', $item);
 
-    if ($pending->setWithExpireIfNotExists($key, TRUE, 86400)) {
-      $this->queues->get(self::QUEUE)->createItem([$bundle->value, $id, $lang->value]);
+    if (!$pending->setWithExpireIfNotExists($key, TRUE, 86400)) {
+      return;
+    }
+
+    $queued = FALSE;
+
+    try {
+      $queued = $this->queues->get(self::QUEUE)->createItem($item) !== FALSE;
+    }
+    finally {
+      if (!$queued) {
+        $pending->delete($key);
+      }
     }
   }
 

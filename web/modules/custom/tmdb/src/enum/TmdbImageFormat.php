@@ -2,6 +2,11 @@
 
 namespace Drupal\tmdb\enum;
 
+/**
+ * TMDb image formats available to builders and templates.
+ *
+ * Keep all formats during refactoring, including sizes with no current callers.
+ */
 enum TmdbImageFormat: string {
 
   case original = 'original';
@@ -15,24 +20,5 @@ enum TmdbImageFormat: string {
   case w400 = '400';
   case w500 = '500';
   case w780 = '780';
-
-  /**
-   * Returns only formats that start with "w" letter.
-   *
-   * @return array
-   */
-  public static function getCompactFormats(): array {
-    static $formats = NULL;
-
-    return $formats ??= array_column(array_filter(self::cases(), fn(self $f) => str_starts_with($f->name, 'w')), NULL, 'name');
-  }
-
-  public static function tryFromKey(string $key): ?TmdbImageFormat {
-    static $result = NULL;
-
-    $result ??= array_column(self::cases(), NULL, 'name');
-
-    return $result[$key] ?? NULL;
-  }
 
 }

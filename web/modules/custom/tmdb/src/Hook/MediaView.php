@@ -9,7 +9,7 @@ use Drupal\node\Entity\Node;
 use Drupal\tmdb\builder\MediaPageBuilder;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
-final readonly class MediaViewHooks {
+final readonly class MediaView {
 
   public function __construct(
     #[Autowire(service: 'tmdb.media_page')]

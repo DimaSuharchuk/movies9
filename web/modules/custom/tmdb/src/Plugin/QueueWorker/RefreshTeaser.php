@@ -14,7 +14,7 @@ use Drupal\tmdb\storage\MovieTeaserStorage;
 use Drupal\tmdb\storage\TvTeaserStorage;
 use Drupal\tmdb\TeaserImporter;
 use Drupal\tmdb\TeaserRefresh;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Tmdb\Exception\TmdbApiException;
 
 #[QueueWorker(
@@ -28,39 +28,33 @@ final class RefreshTeaser extends QueueWorkerBase implements ContainerFactoryPlu
     array $configuration,
     string $plugin_id,
     array $plugin_definition,
+    #[Autowire(service: 'tmdb.movie_teaser_storage')]
     private readonly MovieTeaserStorage $movies,
+    #[Autowire(service: 'tmdb.tv_teaser_storage')]
     private readonly TvTeaserStorage $tv,
+    #[Autowire(service: 'tmdb.teaser_importer')]
     private readonly TeaserImporter $importer,
     private readonly TimeInterface $time,
   ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
   }
 
-  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): RefreshTeaser {
-    return new self(
-      $configuration,
-      $plugin_id,
-      $plugin_definition,
-      $container->get('tmdb.movie_teaser_storage'),
-      $container->get('tmdb.tv_teaser_storage'),
-      $container->get('tmdb.teaser_importer'),
-      $container->get('datetime.time'),
-    );
-  }
-
-  public function processItem($data): void {
+  #[\Override]
+  public function processItem(mixed $data): void {
     [$name, $id, $language] = $data;
     $bundle = NodeBundle::from($name);
+    $lang = Language::from($language);
     $storage = $bundle === NodeBundle::movie ? $this->movies : $this->tv;
     $row = $storage->loadMultiple([$id])[$id] ?? NULL;
 
-    $title = 'title_' . $language;
-
-    if (isset($row->$title) && $row->expires > $this->time->getCurrentTime()) {
+    if (
+      $row?->title($lang) !== NULL
+      && $row->expires > $this->time->getCurrentTime()
+    ) {
       return;
     }
 
-    $request = new FullRequest($this->importer, $bundle, $id, Language::from($language));
+    $request = new FullRequest($this->importer, $bundle, $id, $lang);
 
     try {
       $storage->saveMultiple($request->fetchTeaser());

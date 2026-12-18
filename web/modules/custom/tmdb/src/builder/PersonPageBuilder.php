@@ -47,16 +47,9 @@ final class PersonPageBuilder {
     $fields = [];
     $birthday = $data['birthday'] ?? NULL;
     $deathday = $data['deathday'] ?? NULL;
-    $age = '';
+    $age = $birthday ? $this->age($birthday, $deathday) : '';
 
     if ($birthday) {
-      $from = DateTimeImmutable::createFromFormat('!Y-m-d', $birthday);
-      $to = $deathday ? DateTimeImmutable::createFromFormat('!Y-m-d', $deathday) : new DateTimeImmutable();
-
-      if ($from && $to && ($years = $this->dates->getYearsDiff($from, $to))) {
-        $age = ' (' . $this->formatPlural($years, '@count year', '@count years', [], ['context' => 'Person years']) . ')';
-      }
-
       $fields['birthday'] = new MediaProperty(
         $this->t('birthday', [], ['context' => 'Field label']),
         $this->dates->dateStringToReleaseDateFormat($birthday) . ($deathday ? '' : $age),
@@ -85,6 +78,27 @@ final class PersonPageBuilder {
     }
 
     return $fields;
+  }
+
+  private function age(string $birthday, ?string $deathday): string {
+    $from = DateTimeImmutable::createFromFormat('!Y-m-d', $birthday);
+    $to = $deathday
+      ? DateTimeImmutable::createFromFormat('!Y-m-d', $deathday)
+      : new DateTimeImmutable();
+
+    if (!$from || !$to || $to < $from) {
+      return '';
+    }
+
+    $years = $this->dates->getYearsDiff($from, $to);
+
+    if (!$years) {
+      return '';
+    }
+
+    $age = $this->formatPlural($years, '@count year', '@count years', [], ['context' => 'Person years']);
+
+    return " ($age)";
   }
 
 }

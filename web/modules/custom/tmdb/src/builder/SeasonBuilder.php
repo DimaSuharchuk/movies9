@@ -1,6 +1,6 @@
 <?php
 
-namespace Drupal\tmdb;
+namespace Drupal\tmdb\builder;
 
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
@@ -8,47 +8,31 @@ use Drupal\mvs\DateHelper;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\mvs\TimeHelper;
-use Drupal\node\Entity\Node;
-use Drupal\person\Avatar;
-use Drupal\tmdb\enum\TmdbImageFormat;
+use Drupal\node\NodeInterface;
+use Drupal\tmdb\SeasonMetadata;
+use Drupal\tmdb\SeriesRuntime;
+use Drupal\tmdb\TmdbApiAdapter;
 
-/**
- * Class responsible for building season content and nested episode lists.
- */
-class SeasonBuilder {
+final class SeasonBuilder {
 
   use StringTranslationTrait;
 
   public function __construct(
     private readonly TmdbApiAdapter $adapter,
-    private readonly DateHelper $date_helper,
-    private readonly TimeHelper $time_helper,
+    private readonly DateHelper $dates,
+    private readonly TimeHelper $time,
     private readonly SeasonMetadata $metadata,
-    private readonly Avatar $person_avatar,
-  ) {
-  }
+    private readonly CreditsBuilder $credits,
+  ) {}
 
-  /**
-   * Build all season content + nested episodes list.
-   *
-   * @param Node $node
-   *   Node "tv".
-   * @param int $season_number
-   *   Number of season.
-   * @param Language $lang
-   *
-   * @return array
-   */
-  public function buildSeason(Node $node, int $season_number, Language $lang): array {
-    $tmdb_id = $node->{'field_tmdb_id'}->value;
+  public function build(NodeInterface $node, int $season_number, Language $lang): array {
+    $tmdb_id = (int) $node->field_tmdb_id->value;
 
     $seasons_count = $this->adapter
       ->getCommonFieldsByTmdbId(NodeBundle::tv, $tmdb_id, $lang)['number_of_seasons'] ?? 0;
 
     $season = $this->adapter->getSeason($tmdb_id, $season_number, $lang);
 
-    // If the seasons are out of order, then it could be some kind of custom
-    // show, don't output anything.
     if (!$season) {
       return [];
     }
@@ -78,67 +62,31 @@ class SeasonBuilder {
       '#runtime' => $minutes ? [
         '#theme' => 'field_with_label',
         '#label' => $this->t('season runtime', [], ['context' => 'Field label']),
-        '#content' => $this->time_helper->formatTimeFromMinutes($minutes),
+        '#content' => $this->time->formatTimeFromMinutes($minutes),
       ] : NULL,
       '#overview' => $season['overview'],
       '#episodes' => $this->buildEpisodes($season['episodes'], $metadata, $lang),
     ];
   }
 
-  /**
-   * Build a navigation menu for seasons.
-   *
-   * @param int $node_id
-   *   Node "tv" ID.
-   * @param int $seasons_count
-   *   Number of seasons in TV.
-   * @param int $current_tab
-   *   Number of current tab for add CSS class "active" for it.
-   *
-   * @return array
-   */
-  private function buildTabs(int $node_id, int $seasons_count, int $current_tab): array {
+  private function buildTabs(int $node_id, int $count, int $current): array {
     $tabs = [];
 
-    for ($i = 1; $i <= $seasons_count; $i++) {
-      $tabs[] = $this->buildAjaxLink(
-        $node_id,
-        $i,
-        $this->t('@i season', ['@i' => $i], ['context' => 'Seasons tabs']),
-        $current_tab == $i
-      );
+    for ($season = 1; $season <= $count; $season++) {
+      $tabs[] = [
+        '#type' => 'link',
+        '#title' => $this->t('@i season', ['@i' => $season], ['context' => 'Seasons tabs']),
+        '#url' => Url::fromRoute('mvs.season_tabs_ajax_handler', [
+          'node_id' => $node_id,
+          'season' => $season,
+        ]),
+        '#attributes' => [
+          'class' => $season === $current ? ['use-ajax', 'active'] : ['use-ajax'],
+        ],
+      ];
     }
 
     return $tabs;
-  }
-
-  /**
-   * Create an ajax link for season tabs nav.
-   *
-   * @param int $node_id
-   *   Node "tv" ID.
-   * @param string $season
-   *   Season number.
-   * @param string $link_title
-   *   Title of tab shown on the page.
-   * @param bool $is_active
-   *   Is current tab an active tab.
-   *
-   * @return array
-   *   Renderable array of an ajax link.
-   */
-  private function buildAjaxLink(int $node_id, string $season, string $link_title, bool $is_active = FALSE): array {
-    return [
-      '#type' => 'link',
-      '#title' => $this->t($link_title, [], ['context' => 'Extra tabs']),
-      '#url' => Url::fromRoute('mvs.season_tabs_ajax_handler', [
-        'node_id' => $node_id,
-        'season' => $season,
-      ]),
-      '#attributes' => [
-        'class' => ['use-ajax', $is_active ? 'active' : ''],
-      ],
-    ];
   }
 
   private function rating(array $metadata, int|string $key): array {
@@ -208,52 +156,23 @@ class SeasonBuilder {
   }
 
   private function buildEpisode(array $episode, array $metadata, Language $lang): array {
-    // Prepare guest stars.
-    $stars = [];
+    $number = $episode['episode_number'];
 
-    foreach ($episode['guest_stars'] as $star) {
-      if (!$star['id']) {
-        // Skip the person without ID (because it sometimes comes from the API),
-        // because it's impossible to create a link to this entity.
-        continue;
-      }
-
-      $stars[] = [
-        '#theme' => 'person_teaser',
-        '#tmdb_id' => $star['id'],
-        '#avatar' => $this->person_avatar->build($star, TmdbImageFormat::w185),
-        '#photo' => (bool) $star['profile_path'],
-        '#name' => $star['name'],
-        '#role' => $star['character'],
-      ];
-    }
-
-    $stars_wrapper = NULL;
-
-    if ($stars) {
-      $stars_wrapper = [
-        '#theme' => 'tmdb_avatars_list',
-        '#items' => $stars,
-        '#use_container' => FALSE,
-      ];
-    }
-
-    // Build episode.
     return [
       '#theme' => 'episode',
       '#still_path' => $episode['still_path'],
-      '#original_title' => $this->originalTitle($metadata, $episode['episode_number'], $lang),
+      '#original_title' => $this->originalTitle($metadata, $number, $lang),
       '#title' => $episode['name'],
-      '#episode_number' => $this->t('episode @i', ['@i' => $episode['episode_number']]),
-      '#air_date' => $this->date_helper->dateStringToReleaseDateFormat($episode['air_date']),
+      '#episode_number' => $this->t('episode @i', ['@i' => $number]),
+      '#air_date' => $this->dates->dateStringToReleaseDateFormat($episode['air_date']),
       '#runtime' => !empty($episode['runtime']) ? [
         '#theme' => 'field_with_label',
         '#label' => $this->t('episode runtime', [], ['context' => 'Field label']),
-        '#content' => $this->time_helper->formatTimeFromMinutes($episode['runtime']),
+        '#content' => $this->time->formatTimeFromMinutes($episode['runtime']),
       ] : NULL,
-      '#imdb_rating' => $this->rating($metadata, $episode['episode_number']),
+      '#imdb_rating' => $this->rating($metadata, $number),
       '#overview' => $episode['overview'],
-      '#guest_stars' => $stars_wrapper,
+      '#guest_stars' => $this->credits->people($episode['guest_stars'] ?? [], use_container: FALSE),
     ];
   }
 

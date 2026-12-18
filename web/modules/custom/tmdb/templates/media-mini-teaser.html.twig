@@ -1,5 +1,5 @@
-<a href="{{ path('mvs.tmdb_node_redirect', {'bundle': 'movie', 'tmdb_id': tmdb_id}) }}"
-   class="search-mini-teaser movie-mini-teaser">
+<a href="{{ path('mvs.tmdb_node_redirect', {'bundle': bundle, 'tmdb_id': tmdb_id}) }}"
+   class="search-mini-teaser {{ bundle }}-mini-teaser">
 
   <div class="left">
     <div class="poster">
@@ -20,7 +20,9 @@
 
   <div class="right">
     <div class="type">
-      {{- 'Movie'|t({}, {'context': 'mvs'}) -}}
+      {{- bundle == 'movie'
+        ? 'Movie'|t({}, {'context': 'mvs'})
+        : 'TV series'|t({}, {'context': 'mvs'}) -}}
     </div>
   </div>
 

@@ -6,17 +6,18 @@ use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
 use Drupal\mvs\DateHelper;
 use Drupal\mvs\enum\NodeBundle;
+use Drupal\mvs\ImageBuilder;
 use Drupal\mvs\TimeHelper;
 use Drupal\node\NodeInterface;
 use Drupal\tmdb\dto\MediaProperty;
 use Drupal\tmdb\dto\MovieTeaser;
 use Drupal\tmdb\dto\TvTeaser;
-use Drupal\tmdb\NetworksAndCompanies;
+use Drupal\tmdb\enum\TmdbImageFormat;
 use Drupal\tmdb\SeriesRuntime;
 
 final class MediaPropertiesBuilder {
 
-  use NetworksAndCompanies;
+  use ImageBuilder;
   use StringTranslationTrait;
 
   public function __construct(
@@ -33,7 +34,7 @@ final class MediaPropertiesBuilder {
     $fields = [];
 
     if ($rating) {
-      $fields['imdb-rating'] = new MediaProperty('imdb', round($rating, 1));
+      $fields['imdb-rating'] = new MediaProperty('imdb', $rating);
     }
 
     if ($imdb = $teaser?->imdb_id) {
@@ -47,26 +48,31 @@ final class MediaPropertiesBuilder {
       $fields += $this->series($node, $common, $teaser);
     }
 
-    if ($site = $common['site'] ?? NULL) {
+    $site = $common['site'] ?? '';
+
+    if (
+      preg_match('~^https?://~i', $site)
+      && ($host = parse_url($site, PHP_URL_HOST))
+    ) {
       $fields['site'] = new MediaProperty(
         $this->t('site', [], ['context' => 'Field label']),
         [
           '#type' => 'link',
-          '#title' => parse_url($site, PHP_URL_HOST),
+          '#title' => $host,
           '#url' => Url::fromUri($site),
           '#attributes' => ['target' => '_blank'],
         ],
       );
     }
 
-    if ($logos = $this->buildItems($common['networks'] ?? [])) {
+    if ($logos = $this->logos($common['networks'] ?? [])) {
       $fields['networks'] = new MediaProperty(
         $this->t('networks', [], ['context' => 'Field label']),
         $logos,
       );
     }
 
-    if ($logos = $this->buildItems($common['production_companies'] ?? [])) {
+    if ($logos = $this->logos($common['production_companies'] ?? [])) {
       $fields['production-companies'] = new MediaProperty(
         $this->t('production companies', [], ['context' => 'Field label']),
         $logos,
@@ -76,13 +82,30 @@ final class MediaPropertiesBuilder {
     return $fields;
   }
 
+  private function logos(array $companies): array {
+    $logos = [];
+
+    foreach ($companies as $company) {
+      if (empty($company['logo_path'])) {
+        continue;
+      }
+
+      $logos[] = $this->buildTmdbImageRenderableArray(
+        TmdbImageFormat::w92,
+        $company['logo_path'],
+        $company['name'],
+      );
+    }
+
+    return $logos;
+  }
+
   private function movie(array $common): array {
     $fields = [];
 
-    if (
-      !empty($common['release_date'])
-      && ($date = $this->dates->dateStringToReleaseDateFormat($common['release_date']))
-    ) {
+    $date = $this->dates->dateStringToReleaseDateFormat($common['release_date'] ?? NULL);
+
+    if ($date) {
       $fields['movie-release-date'] = new MediaProperty(
         $this->t('release date', [], ['context' => 'Field label']),
         $date,

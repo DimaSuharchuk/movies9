@@ -4,6 +4,7 @@ namespace Drupal\tmdb\builder;
 
 use Drupal\Core\Htmx\Htmx;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
 use Drupal\mvs\Constant;
 use Drupal\mvs\enum\Language;
@@ -24,21 +25,21 @@ final class PersonTabsBuilder {
   public function links(int $id, bool $gallery): array {
     $links = [
       '#attached' => ['library' => ['tmdb/extra-tabs']],
-      'filmography' => $this->link($id, 'filmography', 'Filmography'),
+      'filmography' => $this->link($id, 'filmography', $this->t('Filmography', [], ['context' => 'Extra tabs'])),
     ];
 
     if ($gallery) {
-      $links['gallery'] = $this->link($id, 'gallery', 'Gallery');
+      $links['gallery'] = $this->link($id, 'gallery', $this->t('Gallery', [], ['context' => 'Extra tabs']));
     }
 
     return $links;
   }
 
-  private function link(int $id, string $tab, string $title): array {
+  private function link(int $id, string $tab, TranslatableMarkup $title): array {
     $url = Url::fromRoute('person.tab', ['tmdb_id' => $id, 'tab' => $tab]);
     $link = [
       '#type' => 'link',
-      '#title' => $this->t($title, [], ['context' => 'Extra tabs']),
+      '#title' => $title,
       '#url' => $url,
     ];
 
@@ -74,7 +75,7 @@ final class PersonTabsBuilder {
         $path,
         $this->t('Click to enlarge the image'),
       );
-      $item['#attributes']['data-full_image'] = Constant::TMDB_IMAGE_BASE_URL . 'w780' . $path;
+      $item['#attributes']['data-full_image'] = Constant::TMDB_IMAGE_BASE_URL . TmdbImageFormat::w780->name . $path;
       $items[] = $item;
     }
 
@@ -88,18 +89,16 @@ final class PersonTabsBuilder {
   private function filmography(array $credits, Language $lang): array {
     $build = [];
 
-    if (!empty($credits['cast'])) {
-      $build['acting'] = $this->buildTeasersBlock($lang, $credits['cast'], 'acting', 'Acting');
-    }
-
-    if (!empty($credits['crew'])) {
-      $build['production'] = $this->buildTeasersBlock($lang, $credits['crew'], 'production', 'Production');
+    foreach (['cast' => 'acting', 'crew' => 'production'] as $role => $section) {
+      if (!empty($credits[$role])) {
+        $build[$section] = $this->section($credits[$role], $section, $lang);
+      }
     }
 
     return $build;
   }
 
-  private function buildTeasersBlock(Language $lang, array $teasers, string $id, string $title): array {
+  private function section(array $teasers, string $id, Language $lang): array {
     $build = [
       '#type' => 'container',
       '#attributes' => [
@@ -109,27 +108,29 @@ final class PersonTabsBuilder {
       'title' => [
         '#type' => 'html_tag',
         '#tag' => 'div',
-        '#value' => $this->t($title, [], ['context' => 'Field label']),
+        '#value' => $id === 'acting'
+          ? $this->t('Acting', [], ['context' => 'Field label'])
+          : $this->t('Production', [], ['context' => 'Field label']),
         '#attributes' => [
           'class' => ['field-title'],
         ],
       ],
     ];
 
-    if ($movies = $teasers['movie'] ?? []) {
-      $build['movies'] = [
-        '#theme' => 'tmdb_items_list',
-        '#title' => $this->t('Movies', [], ['context' => 'Field label']),
-        '#items' => $this->teasers->buildTmdbTeasers($movies, NodeBundle::movie, $lang),
-        '#use_container' => FALSE,
-      ];
-    }
+    foreach (NodeBundle::cases() as $bundle) {
+      $ids = $teasers[$bundle->value] ?? [];
 
-    if ($tvs = $teasers['tv'] ?? []) {
-      $build['tvs'] = [
+      if (!$ids) {
+        continue;
+      }
+
+      $build[$bundle->value] = [
         '#theme' => 'tmdb_items_list',
-        '#title' => $this->t('TVs', [], ['context' => 'Field label']),
-        '#items' => $this->teasers->buildTmdbTeasers($tvs, NodeBundle::tv, $lang),
+        '#title' => match ($bundle) {
+          NodeBundle::movie => $this->t('Movies', [], ['context' => 'Field label']),
+          NodeBundle::tv => $this->t('TVs', [], ['context' => 'Field label']),
+        },
+        '#items' => $this->teasers->buildTmdbTeasers($ids, $bundle, $lang),
         '#use_container' => FALSE,
       ];
     }

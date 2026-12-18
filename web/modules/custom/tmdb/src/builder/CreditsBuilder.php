@@ -15,15 +15,11 @@ final class CreditsBuilder {
     private readonly Avatar $avatar,
   ) {}
 
-  public function cast(array $cast): array {
-    return $this->people($cast);
-  }
-
   public function crew(array $crew, array $creators, bool $tv): array {
     $build = [];
 
-    if ($creators) {
-      $build['creators'] = $this->people($creators);
+    if ($items = $this->people($creators)) {
+      $build['creators'] = $items;
       $build['creators']['#title'] = $this->t('Created by', [], ['context' => 'Field label']);
     }
 
@@ -31,7 +27,7 @@ final class CreditsBuilder {
       $this->sortByJob($crew);
       $build['crew'] = $this->people($crew);
 
-      if ($tv) {
+      if ($tv && $build['crew']) {
         $build['crew']['#title'] = $this->t('Crew', [], ['context' => 'Field label']);
       }
     }
@@ -39,15 +35,19 @@ final class CreditsBuilder {
     return $build;
   }
 
-  private function people(array $people): array {
+  public function people(array $people, bool $use_container = TRUE): array {
     $items = [];
 
     foreach ($people as $person) {
+      if (empty($person['id'])) {
+        continue;
+      }
+
       $items[] = [
         '#theme' => 'person_teaser',
         '#tmdb_id' => $person['id'],
         '#avatar' => $this->avatar->build($person, TmdbImageFormat::w185),
-        '#photo' => (bool) $person['profile_path'],
+        '#photo' => !empty($person['profile_path']),
         '#name' => $person['name'],
         '#role' => $person['character'] ?? NULL,
         '#department' => $person['department'] ?? NULL,
@@ -55,15 +55,21 @@ final class CreditsBuilder {
       ];
     }
 
+    if (!$items) {
+      return [];
+    }
+
     return [
       '#theme' => 'tmdb_avatars_list',
+      '#use_container' => $use_container,
       '#items' => $items,
     ];
   }
 
   private function sortByJob(array &$crew): void {
-    $order = Yaml::decode(file_get_contents(__DIR__ . '/../../files/departments.yaml'));
-    $departments = array_flip(array_keys($order));
+    $order = file_get_contents(__DIR__ . '/../../files/departments.yaml')
+      |> Yaml::decode(...);
+    $departments = array_keys($order) |> array_flip(...);
     $jobs = array_flip(array_merge(...array_values($order)));
 
     usort($crew, static function (array $a, array $b) use ($departments, $jobs): int {

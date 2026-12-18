@@ -31,7 +31,7 @@ final readonly class CollectionBuilder {
       '#items' => $this->teasers->buildTmdbTeasers($collection['movies'], NodeBundle::movie, $lang),
     ];
 
-    if ($poster = $collection['poster_path']) {
+    if ($poster = $collection['poster_path'] ?? NULL) {
       $build['#poster'] = $this->buildTmdbImageRenderableArray(
         TmdbImageFormat::w400,
         $poster,

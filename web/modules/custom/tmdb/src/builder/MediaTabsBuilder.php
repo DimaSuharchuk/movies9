@@ -6,9 +6,8 @@ use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
-use Drupal\node\Entity\Node;
+use Drupal\node\NodeInterface;
 use Drupal\tmdb\enum\TmdbLocalStorageType;
-use Drupal\tmdb\SeasonBuilder;
 use Drupal\tmdb\TmdbApiAdapter;
 use Drupal\tmdb\TmdbTeaser;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -25,7 +24,7 @@ final class MediaTabsBuilder {
     private readonly CollectionBuilder $collections,
   ) {}
 
-  public function links(Node $node, array $data): array {
+  public function links(NodeInterface $node, array $data): array {
     $movie = $node->bundle() === NodeBundle::movie->value;
     $tabs = [
       'seasons' => !$movie,
@@ -56,14 +55,14 @@ final class MediaTabsBuilder {
     return $links;
   }
 
-  private function url(Node $node, string $tab): Url {
+  private function url(NodeInterface $node, string $tab): Url {
     return Url::fromRoute('mvs.node_tabs_ajax_handler', [
       'node_id' => $node->id(),
       'tab' => $tab,
     ], ['language' => $node->language()]);
   }
 
-  public function initial(Node $node, array $data, Language $lang): array {
+  public function initial(NodeInterface $node, array $data, Language $lang): array {
     if ($node->bundle() === NodeBundle::movie->value) {
       return $this->wrap('videos', $this->videos($data['videos'] ?? [], $lang));
     }
@@ -77,19 +76,23 @@ final class MediaTabsBuilder {
     ]);
   }
 
-  public function build(Node $node, string $tab, Language $lang): array {
+  public function build(NodeInterface $node, string $tab, Language $lang): array {
     $bundle = NodeBundle::from($node->bundle());
     $tv = $bundle === NodeBundle::tv;
 
-    if ($tv && $tab === 'seasons') {
-      return $this->wrap('seasons', $this->seasons->buildSeason($node, 1, $lang));
+    if ($tab === 'seasons') {
+      if (!$tv) {
+        throw new NotFoundHttpException();
+      }
+
+      return $this->wrap('seasons', $this->seasons->build($node, 1, $lang));
     }
 
     $data = $this->adapter->getFullInfoByTmdbId($bundle, $node->field_tmdb_id->value, $lang);
 
     return match ($tab) {
       'trailers' => $this->wrap('videos', $this->videos($data['videos'] ?? [], $lang)),
-      'cast' => $this->wrap('cast', $this->credits->cast($data['cast'] ?? [])),
+      'cast' => $this->wrap('cast', $this->credits->people($data['cast'] ?? [])),
       'crew' => $this->wrap('crew', $this->credits->crew(
         $data['crew'] ?? [],
         $data['common']['created_by'] ?? [],
@@ -103,7 +106,7 @@ final class MediaTabsBuilder {
     };
   }
 
-  private function suggestions(Node $node, NodeBundle $bundle, Language $lang, string $tab, array $data): array {
+  private function suggestions(NodeInterface $node, NodeBundle $bundle, Language $lang, string $tab, array $data): array {
     $type = $tab === 'related' ? TmdbLocalStorageType::recommendations : TmdbLocalStorageType::similar;
     $page = $data[$type->value] ?? [];
 
@@ -121,8 +124,9 @@ final class MediaTabsBuilder {
   private function videos(array $videos, Language $lang): array {
     if (!$videos) {
       return [
-        '#theme' => 'container_wrapper',
-        '#content' => ['#markup' => $this->t('Unfortunately, there are no trailers.')],
+        '#type' => 'html_tag',
+        '#tag' => 'div',
+        '#value' => $this->t('Unfortunately, there are no trailers.'),
       ];
     }
 
@@ -135,8 +139,9 @@ final class MediaTabsBuilder {
 
   private function wrap(string $name, array $content): array {
     return [
-      '#theme' => 'replaceable_field',
-      '#content' => [
+      '#type' => 'container',
+      '#attributes' => ['id' => 'js-replaceable-block'],
+      'content' => [
         '#theme' => 'tmdb_field',
         '#css_class' => $name,
         '#content' => $content,

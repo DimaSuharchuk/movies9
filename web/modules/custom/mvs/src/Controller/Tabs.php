@@ -13,8 +13,8 @@ use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\node\Entity\Node;
 use Drupal\tmdb\builder\MediaTabsBuilder;
+use Drupal\tmdb\builder\SeasonBuilder;
 use Drupal\tmdb\enum\TmdbLocalStorageType;
-use Drupal\tmdb\SeasonBuilder;
 use Drupal\tmdb\TmdbApiAdapter;
 use Drupal\tmdb\TmdbTeaser;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -53,7 +53,7 @@ final readonly class Tabs implements ContainerInjectionInterface {
   }
 
   public function season(Node $node_id, int $season): AjaxResponse {
-    $content = $this->seasons->buildSeason($node_id, $season, Language::content($this->languages));
+    $content = $this->seasons->build($node_id, $season, Language::content($this->languages));
 
     return (new AjaxResponse())->addCommand(new HtmlCommand('#js-replaceable-block', $content));
   }

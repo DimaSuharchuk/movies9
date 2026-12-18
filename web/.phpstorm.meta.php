@@ -483,7 +483,7 @@ namespace PHPSTORM_META {
       'tmdb.adapter' => '\Drupal\tmdb\TmdbApiAdapter',
       'tmdb.local_storage' => '\Drupal\tmdb\TmdbLocalStorage',
       'tmdb.tmdb_teaser' => '\Drupal\tmdb\TmdbTeaser',
-      'tmdb.season_builder' => '\Drupal\tmdb\SeasonBuilder',
+      'tmdb.season_builder' => '\Drupal\tmdb\builder\SeasonBuilder',
       'tmdb.tmdb_field_lazy_builder' => '\Drupal\tmdb\TmdbFieldLazyBuilder',
       'tmdb.builder.search_mini_teaser' => '\Drupal\tmdb\builder\SearchMiniTeaserBuilder',
       'cache.toolbar' => '\Drupal\Core\Cache\CacheBackendInterface',

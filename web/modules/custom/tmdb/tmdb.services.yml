@@ -51,13 +51,13 @@ services:
       - '@tmdb.teaser_refresh'
       - '@tmdb.tmdb_field_lazy_builder'
   tmdb.season_builder:
-    class: Drupal\tmdb\SeasonBuilder
+    class: Drupal\tmdb\builder\SeasonBuilder
     arguments:
       - '@tmdb.adapter'
       - '@date_helper'
       - '@time_helper'
       - '@tmdb.season_metadata'
-      - '@person.avatar'
+      - '@tmdb.credits'
   tmdb.tmdb_field_lazy_builder:
     class: Drupal\tmdb\TmdbFieldLazyBuilder
     arguments:

@@ -10,7 +10,7 @@ use Drupal\imdb\ImdbRating;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\mvs\ImageBuilder;
-use Drupal\node\Entity\Node;
+use Drupal\node\NodeInterface;
 use Drupal\tmdb\enum\TmdbImageFormat;
 use Drupal\tmdb\TmdbApiAdapter;
 
@@ -27,24 +27,24 @@ final class MediaPageBuilder {
     private readonly AccountProxyInterface $account,
   ) {}
 
-  public function build(array &$build, Node $node, bool $compact): void {
+  public function build(array &$build, NodeInterface $node, bool $compact): void {
     $bundle = NodeBundle::from($node->bundle());
     $id = (int) $node->field_tmdb_id->value;
     $lang = Language::from($node->language()->getId());
     $data = $compact ? [] : $this->adapter->getFullInfoByTmdbId($bundle, $id, $lang);
-    $common = $data['common'] ?? [];
     $teaser = $this->adapter->getTeaser($bundle, $id);
     $title = $teaser?->title($lang) ?? $node->label();
     $original = $teaser->title_en ?? $node->getUntranslated()->label();
-    $imdb = $teaser->imdb_id ?? NULL;
-    $rating = $imdb ? $this->ratings->getRating($imdb) : 0.0;
+    $imdb = $teaser?->imdb_id;
+    $rating = $imdb ? round($this->ratings->getRating($imdb), 1) : 0.0;
+
     $cache = CacheableMetadata::createFromRenderArray($build);
     $cache->addCacheTags(["tmdb_{$bundle->value}_teaser:$id", 'imdb:ratings']);
 
     $build['#media'] = [
       'title' => $title,
       'original' => $lang === Language::en ? NULL : $original,
-      'rating' => $rating ? round($rating, 1) : NULL,
+      'rating' => $rating ?: NULL,
     ];
 
     if ($poster = $teaser?->posterPath($lang)) {
@@ -56,13 +56,14 @@ final class MediaPageBuilder {
     }
 
     if (!$compact) {
+      $common = $data['common'] ?? [];
       $cache->addCacheContexts(['user.permissions', 'user.roles:verified', 'user.is_super_user']);
       $build['#media'] += [
         'approved' => (bool) $node->field_approved->value,
         'overview' => $common['overview'] ?? NULL,
         'properties' => $this->properties->build($node, $common, $teaser, $rating),
       ];
-      $build['genres'] = $this->genres($node, $cache);
+      $build['genres'] = $this->genres($node, $lang, $cache);
       $build['tabs'] = $this->tabs->links($node, $data);
       $build['actions'] = $this->actions($original);
       $build['initial_tab'] = $this->tabs->initial($node, $data, $lang);
@@ -71,15 +72,14 @@ final class MediaPageBuilder {
     $cache->applyTo($build);
   }
 
-  private function genres(Node $node, CacheableMetadata $cache): array {
+  private function genres(NodeInterface $node, Language $lang, CacheableMetadata $cache): array {
     $links = [];
-    $lang = $node->language()->getId();
 
     foreach ($node->field_genres->referencedEntities() as $term) {
       $cache->addCacheableDependency($term);
 
-      if ($term->hasTranslation($lang)) {
-        $term = $term->getTranslation($lang);
+      if ($term->hasTranslation($lang->value)) {
+        $term = $term->getTranslation($lang->value);
       }
 
       $links[] = [
@@ -113,14 +113,15 @@ final class MediaPageBuilder {
       $search = str_replace(["'", '/'], ' ', $title);
       $search = preg_replace('/[^a-z\d\s-]/iu', '', $search);
 
+      $label = $this->t('Go to uakino', [], ['context' => 'uakino']);
       $actions['uakino'] = [
         '#type' => 'link',
-        '#title' => 'torrent',
+        '#title' => $label,
         '#url' => Url::fromUri('//uakino.best/index.php', [
           'query' => ['do' => 'search', 'story' => $search],
         ]),
         '#attributes' => [
-          'title' => $this->t('Go to uakino', [], ['context' => 'uakino']),
+          'title' => $label,
           'class' => ['uakino-icon'],
           'target' => '_blank',
         ],

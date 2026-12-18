@@ -21,11 +21,6 @@ final class Theme {
           'content' => NULL,
         ],
       ],
-      'replaceable_field' => [
-        'variables' => [
-          'content' => NULL,
-        ],
-      ],
       'collection' => [
         'variables' => [
           'title' => NULL,
@@ -123,21 +118,9 @@ final class Theme {
           'guest_stars' => NULL,
         ],
       ],
-      'container_wrapper' => [
+      'media_mini_teaser' => [
         'variables' => [
-          'content' => NULL,
-        ],
-      ],
-      'movie_mini_teaser' => [
-        'variables' => [
-          'tmdb_id' => NULL,
-          'title' => NULL,
-          'poster' => NULL,
-          'year' => NULL,
-        ],
-      ],
-      'tv_mini_teaser' => [
-        'variables' => [
+          'bundle' => NULL,
           'tmdb_id' => NULL,
           'title' => NULL,
           'poster' => NULL,

@@ -5,7 +5,6 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Drupal core (8.9.0-beta2)\n"
 "POT-Creation-Date: 2020-04-12 10:18+0000\n"
-"PO-Revision-Date: YYYY-mm-DD HH:MM+ZZZZ\n"
 "Language-Team: Ukrainian\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
@@ -69,3 +68,38 @@ msgstr[2] "@count років"
 msgctxt "Search"
 msgid "Please try again later."
 msgstr "Спробуйте ще раз пізніше."
+
+msgctxt "Search"
+msgid "Search type"
+msgstr "Тип пошуку"
+
+# Theme components.
+msgid "Clear"
+msgstr "Очистити"
+
+msgid "Search"
+msgstr "Пошук"
+
+msgid "Dark theme"
+msgstr "Темна тема"
+
+msgid "Menu"
+msgstr "Меню"
+
+msgid "Main navigation"
+msgstr "Основна навігація"
+
+msgid "Details"
+msgstr "Подробиці"
+
+msgid "Loading"
+msgstr "Завантаження"
+
+msgid "Random movie"
+msgstr "Випадковий фільм"
+
+msgid "YouTube video"
+msgstr "Відео з YouTube"
+
+msgid "Play video: @title"
+msgstr "Відтворити відео «@title»"

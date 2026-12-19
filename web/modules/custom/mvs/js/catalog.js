@@ -70,8 +70,8 @@
 
         const template = document.createElement('template');
         template.innerHTML = batch.html;
-        Drupal.attachBehaviors(template.content);
         pager.before(template.content);
+        Drupal.attachBehaviors(grid);
         seen = [seen, ...batch.ids].filter(Boolean).join(',');
         pager.hidden = !batch.more;
 

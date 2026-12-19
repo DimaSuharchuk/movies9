@@ -94,10 +94,10 @@
 
   function replace(element, item) {
     if (element.matches(ratingSelector)) {
-      element.replaceWith(buildImdbRatingFieldHtml(item?.rating || '–'));
+      setRating(element, item?.rating);
     }
     else if (item?.title) {
-      element.replaceWith(buildOriginalTitleFieldHtml(item.title));
+      setTitle(element, item.title);
     }
     else {
       element.remove();
@@ -113,7 +113,7 @@
 
             block.querySelectorAll('[data-episode-title]').forEach(element => element.remove());
             block.querySelectorAll('[data-episode-rating]').forEach(element => {
-              element.replaceWith(buildImdbRatingFieldHtml('–'));
+              setRating(element);
             });
           }
 
@@ -149,7 +149,7 @@
         const title = titles[element.dataset.episodeTitle];
 
         if (title) {
-          element.replaceWith(buildOriginalTitleFieldHtml(title));
+          setTitle(element, title);
         }
         else {
           element.remove();
@@ -160,7 +160,7 @@
         const rating = ratings[element.dataset.episodeRating];
 
         if (rating !== undefined) {
-          element.replaceWith(buildImdbRatingFieldHtml(rating || '–'));
+          setRating(element, rating);
         }
       });
 
@@ -172,45 +172,17 @@
     }
   }
 
-  /**
-   * Build html for field "IMDb rating".
-   *
-   * @param ratingNumber
-   *   IMDb rating - decimal number.
-   * @returns {HTMLDivElement}
-   */
-  const buildImdbRatingFieldHtml = ratingNumber => {
-    // Create wrapper.
-    const fieldWithLabel = document.createElement("div");
-    fieldWithLabel.classList.add("field", "field-with-label");
-    // Create label.
-    const label = document.createElement("div");
-    label.classList.add("label");
-    label.textContent = "imdb:";
-    // Create rating.
-    const content = document.createElement("div");
-    content.classList.add("content");
-    content.textContent = ratingNumber;
-    // Set children to wrapper.
-    fieldWithLabel.appendChild(label);
-    fieldWithLabel.appendChild(content);
-
-    return fieldWithLabel;
-  }
-  /**
-   * Build html for field "Original title".
-   *
-   * @param title
-   *   Original title field value.
-   * @returns {HTMLDivElement}
-   */
-  const buildOriginalTitleFieldHtml = title => {
-    const tmdbField = document.createElement("div");
-
-    tmdbField.classList.add("field", "field-original-title");
-    tmdbField.textContent = title.trim();
-
-    return tmdbField;
+  function setRating(placeholder, rating) {
+    const field = placeholder.querySelector('.field-with-label');
+    field.querySelector('.content').textContent = rating || '–';
+    placeholder.replaceWith(field);
   }
 
+  function setTitle(placeholder, title) {
+    placeholder.textContent = title.trim();
+    placeholder.classList.remove('js--node-original-title-placeholder');
+    placeholder.removeAttribute('data-episode-title');
+    placeholder.removeAttribute('data-bundle');
+    placeholder.removeAttribute('data-id');
+  }
 })(Drupal, once);

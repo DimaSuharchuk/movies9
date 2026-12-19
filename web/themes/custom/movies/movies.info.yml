@@ -12,3 +12,11 @@ libraries:
 regions:
   header: 'Header'
   content: 'Main content'
+
+libraries-extend:
+  system/maintenance:
+    - movies/maintenance
+  mvs/catalog:
+    - movies/catalog
+  tmdb/extra-tabs:
+    - movies/teaser

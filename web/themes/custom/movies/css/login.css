@@ -1,0 +1,42 @@
+#user-login-form {
+  display: grid;
+  place-content: center;
+  min-height: calc(100dvh - 170px);
+  padding-inline: 15px;
+}
+
+#user-login-form .description {
+  display: none;
+}
+
+#user-login-form label {
+  display: block;
+  margin: 0 0 10px 20px;
+}
+
+#user-login-form input {
+  width: 100%;
+  border: 0;
+  border-radius: 20px;
+  background: #f5f8fa;
+  color: var(--text);
+  padding: 15px 20px;
+  margin-bottom: 20px;
+}
+
+#user-login-form input::placeholder {
+  color: inherit;
+}
+
+#user-login-form input[type=submit] {
+  background: var(--background);
+  cursor: pointer;
+}
+
+[data-theme=dark] #user-login-form input {
+  background: var(--background);
+}
+
+[data-theme=dark] #user-login-form input[type=submit] {
+  background: #1976d2;
+}

@@ -30,8 +30,11 @@
       grid.setAttribute('aria-busy', 'true');
 
       const url = new URL(location.href);
+
       for (const key of [...url.searchParams.keys()]) {
-        if (key.startsWith('field_genres_target_id[')) url.searchParams.delete(key);
+        if (key.startsWith('field_genres_target_id[')) {
+          url.searchParams.delete(key);
+        }
       }
 
       const genres = updateFilters();
@@ -49,21 +52,38 @@
           body: new URLSearchParams({seen: append ? seen : ''}),
           signal: request.signal,
         });
-        if (!response.ok) throw new Error(response.statusText);
+
+        if (!response.ok) {
+          throw new Error(response.statusText);
+        }
+
         const batch = await response.json();
-        if (request.signal.aborted) return;
+
+        if (request.signal.aborted) {
+          return;
+        }
 
         if (!append) {
           grid.replaceChildren(pager);
           seen = '';
         }
-        pager.insertAdjacentHTML('beforebegin', batch.html);
+
+        const template = document.createElement('template');
+        template.innerHTML = batch.html;
+        Drupal.attachBehaviors(template.content);
+        pager.before(template.content);
         seen = [seen, ...batch.ids].filter(Boolean).join(',');
         pager.hidden = !batch.more;
-        if (push) history.pushState(null, '', url);
+
+        if (push) {
+          history.pushState(null, '', url);
+        }
       }
-      catch (error) {
-        if (request.signal.aborted) return;
+      catch {
+        if (request.signal.aborted) {
+          return;
+        }
+
         pager.hidden = true;
         retry.hidden = false;
         retry.onclick = () => load(append, push);
@@ -78,9 +98,13 @@
 
     updateFilters();
     more.addEventListener('click', () => load(true));
+
     catalog.addEventListener('change', event => {
-      if (event.target.matches('input[type=checkbox]')) load(false, true);
+      if (event.target.matches('input[type=checkbox]')) {
+        load(false, true);
+      }
     });
+
     window.addEventListener('popstate', () => {
       const params = new URL(location.href).searchParams;
       const selected = params.get('genres')?.split(',') ||

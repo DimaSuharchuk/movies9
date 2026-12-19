@@ -4,3 +4,8 @@ catalog:
   dependencies:
     - core/drupal
     - core/once
+
+error-page:
+  css:
+    component:
+      css/error-page.css: {}

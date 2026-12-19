@@ -21,6 +21,10 @@
       message.className = 'total-results';
       message.textContent = form.dataset.error;
       results.replaceChildren(message);
+
+      if (form.contains(document.activeElement)) {
+        showResults();
+      }
     }
 
     async function startSearch() {

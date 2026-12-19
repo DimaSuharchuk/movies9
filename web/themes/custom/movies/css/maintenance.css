@@ -1,0 +1,17 @@
+.maintenance-page {
+  display: grid;
+  place-content: center;
+  min-height: 100dvh;
+  padding: 15px;
+  background: #212936;
+  color: #f2f2f2;
+}
+
+.maintenance-page header img {
+  height: 40px;
+  margin-bottom: 50px;
+}
+
+.maintenance-page h1 {
+  display: none;
+}

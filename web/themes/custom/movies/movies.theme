@@ -17,3 +17,10 @@ function movies_preprocess_node(&$variables) {
     $variables['tmdb_id'] = $node->field_tmdb_id->value;
   }
 }
+
+/**
+ * Implements hook_form_FORM_ID_alter() for the login form.
+ */
+function movies_form_user_login_form_alter(array &$form): void {
+  $form['#attached']['library'][] = 'movies/login';
+}

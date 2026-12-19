@@ -1,0 +1,19 @@
+#error-page {
+  display: grid;
+  place-items: center;
+  gap: 50px;
+  margin-top: 50px;
+}
+
+#error-page h1 {
+  font-size: min(10rem, 45vw);
+  font-weight: inherit;
+}
+
+#error-page a {
+  background: #1976d2;
+  color: #eee;
+  box-shadow: 0 0 15px #0001;
+  border-radius: 10px;
+  padding: 10px 30px;
+}

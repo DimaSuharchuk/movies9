@@ -1,6 +1,6 @@
 @font-face {
   font-family: "Inter";
-  src: url(/themes/custom/movies/fonts/inter/Inter-Light.woff2) format("woff2");
+  src: url(../fonts/inter/Inter-Light.woff2) format("woff2");
   font-weight: 300;
   font-style: normal;
   font-display: swap;
@@ -8,7 +8,7 @@
 
 @font-face {
   font-family: "Inter";
-  src: url(/themes/custom/movies/fonts/inter/Inter-Medium.woff2) format("woff2");
+  src: url(../fonts/inter/Inter-Medium.woff2) format("woff2");
   font-weight: 500;
   font-style: normal;
   font-display: swap;
@@ -24,7 +24,7 @@
 .responsive-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  grid-gap: 30px;
+  gap: 30px;
 }
 
 @media (min-width: 576px) {
@@ -47,10 +47,8 @@
 
 .container {
   width: 100%;
-  padding-right: 15px;
-  padding-left: 15px;
-  margin-right: auto;
-  margin-left: auto;
+  padding-inline: 15px;
+  margin-inline: auto;
 }
 
 @media (min-width: 576px) {
@@ -99,8 +97,7 @@ img {
   vertical-align: middle;
 }
 
-a,
-a:hover {
+a {
   color: #109cf1;
   text-decoration: none;
 }
@@ -117,17 +114,10 @@ a:hover {
   background-color: var(--background);
 }
 
-.ajax-progress-throbber {
+#block-movies-local-tasks {
   display: none;
 }
 
-.ajax-progress-fullscreen {
-  display: none;
-}
-
-/**
- * DARK THEME.
- */
 [data-theme=dark] {
   --surface: #212936;
   --background: #2b3648;

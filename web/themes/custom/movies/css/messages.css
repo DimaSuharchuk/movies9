@@ -1,0 +1,29 @@
+[data-drupal-messages] {
+  width: min(700px, 100% - 30px);
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+
+[data-drupal-messages] :is([role=status], [role=alert]) {
+  margin-bottom: 1rem;
+  padding: 1rem 2rem;
+  border-radius: 6px;
+  background: #d9f4e3;
+  color: #164c30;
+  line-height: 1.5;
+}
+
+[data-drupal-messages] :is([role=alert], .messages--error) {
+  background: #ffe2e2;
+  color: #821b1b;
+}
+
+[data-drupal-messages] .messages--warning {
+  background: #fff2ca;
+  color: #664900;
+}
+
+[data-drupal-messages] a {
+  color: inherit;
+  text-decoration: underline;
+}

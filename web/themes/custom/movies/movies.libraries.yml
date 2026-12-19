@@ -2,9 +2,32 @@ global-styling:
   css:
     theme:
       css/base.css: {}
-      css/forms.css: {}
       css/content.css: {}
-      css/pages.css: {}
+      css/messages.css: {}
+
+teaser:
+  css:
+    theme:
       css/teaser.css: {}
   js:
     js/teaser.js: {}
+
+catalog:
+  css:
+    theme:
+      css/catalog.css: {}
+  # Later JSON batches can contain placeholders even if the first page didn't.
+  dependencies:
+    - movies/teaser
+    - tmdb/tmdb_field_post_update
+    - core/components.movies--inline-loader
+
+login:
+  css:
+    theme:
+      css/login.css: {}
+
+maintenance:
+  css:
+    theme:
+      css/maintenance.css: {}

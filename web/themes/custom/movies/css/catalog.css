@@ -1,0 +1,49 @@
+.catalog .bg-white .responsive-grid {
+  row-gap: 15px;
+}
+
+.catalog input[type=checkbox] {
+  position: absolute;
+  opacity: 0;
+}
+
+.catalog input:focus-visible + label {
+  outline: 2px solid currentColor;
+}
+
+.catalog label,
+.catalog .mvs-button {
+  text-align: center;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 0 15px #0001;
+  border-radius: 6px;
+  padding: 10px;
+  cursor: pointer;
+}
+
+.catalog label {
+  display: block;
+  padding-inline: 0;
+  user-select: none;
+}
+
+.catalog .mvs-button {
+  border: 1px solid;
+  font-family: inherit;
+}
+
+[data-theme=dark] .catalog :is(label, .mvs-button) {
+  background: #1976d2;
+  color: #eee;
+}
+
+.catalog input[type=checkbox]:checked + label {
+  background: #4abbff;
+  color: white;
+}
+
+.catalog input:disabled + label {
+  opacity: .45;
+  cursor: not-allowed;
+}

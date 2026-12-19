@@ -1,4 +1,5 @@
-<main id="error-page">
-  <div class="error-code">{{ error_code }}</div>
-  <a href="{{ url('<front>') }}" class="link-to-homepage">{{ 'Home page'|t }}</a>
-</main>
+{{ attach_library('mvs/error-page') }}
+<div id="error-page">
+  <h1>{{ error_code }}</h1>
+  <a href="{{ url('<front>') }}">{{ 'Home page'|t }}</a>
+</div>

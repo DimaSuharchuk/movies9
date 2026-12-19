@@ -57,6 +57,7 @@ final class Theme {
       'tmdb_teasers' => [
         'variables' => [
           'items' => [],
+          'first_batch' => FALSE,
         ],
       ],
       'tmdb_teaser' => [

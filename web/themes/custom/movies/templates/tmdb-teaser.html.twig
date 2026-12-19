@@ -1,6 +1,6 @@
 <a class="node-teaser" role="link" tabindex="0" data-redirect="{{ path('mvs.tmdb_node_redirect', {bundle: bundle, tmdb_id: tmdb_id}) }}">
   {%- if poster -%}
-    <img src="https://image.tmdb.org/t/p/w185{{ poster }}" alt="{{ title }}" width="185" height="278" loading="lazy">
+    <img src="https://image.tmdb.org/t/p/w185{{ poster }}" alt="{{ title }}" width="185" height="278" loading="{{ eager|default(false) ? 'eager' : 'lazy' }}">
   {%- else -%}
     {{ image }}
   {%- endif -%}

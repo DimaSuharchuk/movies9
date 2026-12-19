@@ -1,4 +1,6 @@
 {{- attach_library('movies/teaser') -}}
 {%- for item in items -%}
-  {{- include('@movies/tmdb-teaser.html.twig', item, false) -}}
+  {{- include('@movies/tmdb-teaser.html.twig', item|merge({
+    eager: first_batch and loop.index <= 6,
+  }), false) -}}
 {%- endfor -%}

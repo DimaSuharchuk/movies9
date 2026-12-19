@@ -53,6 +53,13 @@ final class MediaPageBuilder {
         $poster,
         $title,
       );
+
+      if (!$compact) {
+        $build['poster']['#attributes'] = [
+          'loading' => 'eager',
+          'fetchpriority' => 'high',
+        ];
+      }
     }
 
     if (!$compact) {

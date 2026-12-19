@@ -117,6 +117,7 @@ final readonly class Catalog {
     return [
       'items' => $items ? [
         '#theme' => 'tmdb_teasers',
+        '#first_batch' => !$seen,
         '#items' => $items,
       ] : [],
       'ids' => array_keys($items),

@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Switch local Drupal caches and asset aggregation. Usage: fin cache-mode dev|prod|status
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+marker=.docksal/.prod-cache
+
+if ! grep -Fq '/.docksal/.prod-cache' web/sites/default/settings.php; then
+  echo "Missing cache mode switch in local settings.php" >&2
+  exit 1
+fi
+
+case "${1:-status}" in
+  prod) touch "$marker" ;;
+  dev) rm -f "$marker" ;;
+  status)
+    if [[ -f "$marker" ]]; then
+      echo prod
+    else
+      echo dev
+    fi
+
+    exit 0
+    ;;
+  *) echo "Usage: fin cache-mode dev|prod|status" >&2; exit 2 ;;
+esac
+
+fin drush cr

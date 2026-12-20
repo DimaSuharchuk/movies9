@@ -13,3 +13,8 @@ libraryOverrides:
   dependencies:
     - core/drupal
     - core/once
+    - core/components.movies--search
+    - core/components.movies--theme-switcher
+    - core/components.movies--random-movie-button
+    - core/components.movies--stand-with-ukraine
+    - movies/global-styling

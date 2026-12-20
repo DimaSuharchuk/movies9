@@ -1,4 +1,9 @@
 global-styling:
+  aggregate_target:
+    js: movies-header
+    css: movies-header
+  js:
+    js/teaser.js: {}
   css:
     theme:
       css/base.css: {}
@@ -6,13 +11,15 @@ global-styling:
       css/messages.css: {}
 
 teaser:
+  aggregate_target:
+    css: movies-cards
   css:
     theme:
       css/teaser.css: {}
-  js:
-    js/teaser.js: {}
 
 catalog:
+  aggregate_target:
+    css: movies-cards
   css:
     theme:
       css/catalog.css: {}

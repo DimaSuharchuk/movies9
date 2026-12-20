@@ -24,3 +24,39 @@ function movies_preprocess_node(&$variables) {
 function movies_form_user_login_form_alter(array &$form): void {
   $form['#attached']['library'][] = 'movies/login';
 }
+
+/**
+ * Implements hook_library_info_alter().
+ *
+ * SDC metadata does not support aggregate_target in libraryOverrides.
+ */
+function movies_library_info_alter(array &$libraries, string $extension): void {
+  if ($extension === 'snowfall') {
+    $libraries['effect']['aggregate_target'] = ['css' => TRUE, 'js' => TRUE];
+  }
+
+  if ($extension !== 'core') {
+    return;
+  }
+
+  $header = [
+    'header',
+    'search',
+    'theme-switcher',
+    'random-movie-button',
+    'stand-with-ukraine',
+  ];
+
+  foreach ($header as $component) {
+    $libraries["components.movies--$component"]['aggregate_target'] = [
+      'css' => 'movies-header',
+      'js' => 'movies-header',
+    ];
+  }
+
+  foreach (['media-details', 'media-tabs'] as $component) {
+    $libraries["components.movies--$component"]['aggregate_target']['css'] = 'movies-details';
+  }
+
+  $libraries['components.movies--youtube-preview']['aggregate_target']['css'] = TRUE;
+}

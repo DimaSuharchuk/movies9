@@ -12,10 +12,6 @@
     const summary = menu.querySelector('summary');
     const results = form.querySelector('#search-results');
 
-    let token;
-    let pending = false;
-    let retrying = false;
-
     function showError() {
       const message = document.createElement('div');
       message.className = 'total-results';
@@ -27,69 +23,13 @@
       }
     }
 
-    async function startSearch() {
-      if (pending) {
-        return;
-      }
+    form.addEventListener('htmx:before:response', event => {
+      const { raw } = event.detail.ctx.response;
 
-      pending = true;
-
-      try {
-        const response = await fetch(form.dataset.tokenUrl, {
-          headers: { 'HX-Request': 'true' },
-        });
-
-        if (response.ok && !response.redirected) {
-          token = await response.text();
-        }
-      }
-      catch {
-        token = null;
-      }
-      finally {
-        pending = false;
-      }
-
-      if (!phrase()) {
-        return;
-      }
-
-      if (token) {
-        form.requestSubmit();
-      }
-      else {
+      if (!raw.ok || raw.redirected) {
+        event.preventDefault();
         showError();
       }
-    }
-
-    form.addEventListener('htmx:config:request', event => {
-      event.detail.ctx.request.headers['X-CSRF-Token'] = token;
-    });
-
-    form.addEventListener('htmx:before:response', event => {
-      const { raw, status } = event.detail.ctx.response;
-
-      if (raw.ok && !raw.redirected) {
-        retrying = false;
-
-        return;
-      }
-
-      event.preventDefault();
-
-      if (status === 403) {
-        token = null;
-
-        if (!retrying) {
-          retrying = true;
-          startSearch();
-
-          return;
-        }
-      }
-
-      retrying = false;
-      showError();
     });
 
     function phrase() {
@@ -116,7 +56,6 @@
     }
 
     input.addEventListener('input', event => {
-      retrying = false;
       reset.classList.toggle('active', input.value !== '');
 
       if (!phrase()) {
@@ -132,15 +71,9 @@
       const query = phrase();
       const empty = results.querySelector('[data-empty-prefix]');
 
-      const skip = !query || (empty && query.startsWith(empty.dataset.emptyPrefix));
-
-      if (skip || !token) {
+      if (!query || (empty && query.startsWith(empty.dataset.emptyPrefix))) {
         event.preventDefault();
         event.stopImmediatePropagation();
-
-        if (!skip) {
-          startSearch();
-        }
 
         return;
       }

@@ -6,7 +6,6 @@
   persons: 'persons'|t({}, {context: 'Search'}),
 } %}
 <form id="search-form" role="search" method="post" hx-post="{{ path('mvs.search') }}"
-      data-token-url="{{ path('mvs.search_token') }}"
       data-error="{{ 'Please try again later.'|t({}, {context: 'Search'}) }}"
       hx-target="#search-results" hx-sync="this:replace">
   <input name="query" type="text" maxlength="32" autocomplete="off"

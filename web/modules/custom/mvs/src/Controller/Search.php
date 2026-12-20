@@ -2,7 +2,6 @@
 
 namespace Drupal\mvs\Controller;
 
-use Drupal\Core\Access\CsrfTokenGenerator;
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
@@ -12,7 +11,6 @@ use Drupal\tmdb\enum\TmdbSearchType;
 use Drupal\tmdb\TmdbApiAdapter;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
@@ -22,7 +20,6 @@ final class Search implements ContainerInjectionInterface {
   use StringTranslationTrait;
 
   public function __construct(
-    private readonly CsrfTokenGenerator $csrf,
     private readonly LanguageManagerInterface $languages,
     private readonly TmdbApiAdapter $adapter,
     private readonly SearchMiniTeaserBuilder $builder,
@@ -31,40 +28,26 @@ final class Search implements ContainerInjectionInterface {
   #[\Override]
   public static function create(ContainerInterface $container): Search {
     return new self(
-      $container->get('csrf_token'),
       $container->get('language_manager'),
       $container->get('tmdb.adapter'),
       $container->get('tmdb.builder.search_mini_teaser'),
     );
   }
 
-  public function token(Request $request): Response {
-    $this->checkOrigin($request);
+  public function results(Request $request): array {
+    // Fetch Metadata reflects the browser origin even behind a TLS proxy.
+    $site = $request->headers->get('Sec-Fetch-Site');
+    $same_origin = $site !== NULL
+      ? $site === 'same-origin'
+      : $request->headers->get('Origin') === $request->getSchemeAndHttpHost();
 
-    // Drupal discards anonymous sessions containing only CSRF metadata.
-    $request->getSession()->set('mvs.search', TRUE);
-
-    return new Response($this->csrf->get('mvs.search'), 200, [
-      'Content-Type' => 'text/plain',
-      'Cache-Control' => 'private, no-store',
-    ]);
-  }
-
-  private function checkOrigin(Request $request): void {
-    if (
-      $request->headers->get('HX-Request') !== 'true'
-      || $request->headers->get('Sec-Fetch-Site', 'same-origin') !== 'same-origin'
-    ) {
+    if (!$same_origin || $request->headers->get('HX-Request') !== 'true') {
       throw new AccessDeniedHttpException();
     }
-  }
 
-  public function results(Request $request): array {
-    $this->checkOrigin($request);
-    $token = $request->headers->get('X-CSRF-Token');
-
-    if (!$token || !$this->csrf->validate($token, 'mvs.search')) {
-      throw new AccessDeniedHttpException();
+    // Let Drupal discard anonymous sessions kept alive by the old token route.
+    if ($request->hasPreviousSession()) {
+      $request->getSession()->remove('mvs.search');
     }
 
     $query = $request->request->getString('query');

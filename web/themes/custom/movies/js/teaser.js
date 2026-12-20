@@ -31,9 +31,48 @@
       return;
     }
 
+    const url = src.replace(format, '$1/' + size + '/');
+
+    if (
+      size === 'w400'
+      && new URL(url, location.href).origin === location.origin
+    ) {
+      warmPoster(url);
+
+      return;
+    }
+
     const image = new Image();
     image.fetchPriority = 'low';
-    image.src = src.replace(format, '$1/' + size + '/');
+    image.src = url;
+  }
+
+  async function warmPoster(url) {
+    try {
+      // Follow the first redirect to warm the CDN fallback for a quick click.
+      const response = await fetch(url, {
+        mode: 'no-cors',
+        priority: 'low',
+        headers: { Accept: 'image/avif,image/webp,image/*,*/*;q=0.8' },
+      });
+
+      if (response.type !== 'opaque') {
+        await response.arrayBuffer();
+
+        return;
+      }
+
+      // Only a cross-origin fallback needs a second chance to cache the AVIF.
+      await new Promise(resolve => setTimeout(resolve, 1200));
+
+      if (!document.hidden) {
+        const local = await fetch(url, { priority: 'low', redirect: 'manual' });
+        await local.arrayBuffer();
+      }
+    }
+    catch {
+      // The destination page still loads the image normally.
+    }
   }
 
   function warmPosters(html, catalog) {

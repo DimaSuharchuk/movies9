@@ -21,6 +21,28 @@
     return link.dataset.redirect ?? link.getAttribute('href');
   }
 
+  function warmImage(src) {
+    // Teasers use w92 or w185. Full pages use the same file at w400.
+    const file = src?.match(
+      /^https?:\/\/image\.tmdb\.org\/t\/p\/w(?:92|185|400)(\/.+)$/,
+    );
+
+    if (!file) {
+      return;
+    }
+
+    const image = new Image();
+    image.fetchPriority = 'low';
+    image.src = 'https://image.tmdb.org/t/p/w400' + file[1];
+  }
+
+  function warmRandomPoster(html) {
+    // Keep all other images and scripts inert while locating the poster.
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    warmImage(template.content.querySelector('.media-poster img')?.src);
+  }
+
   async function warm(link) {
     const redirect = source(link);
 
@@ -57,6 +79,11 @@
       collectionUrl: collection ? url.href : null,
       promise: prefetch(url, redirect, direct || collection),
     };
+
+    if (media || direct) {
+      warmImage(link.querySelector('img')?.src);
+    }
+
     await pending.promise;
     pending = null;
 
@@ -80,8 +107,13 @@
         response.status === 200
         && (direct ? destination.href === url.href : isNode)
       ) {
-        await response.arrayBuffer();
+        const random = redirect.endsWith('/random');
+        const body = random ? await response.text() : await response.arrayBuffer();
         destinations.set(redirect, destination.href);
+
+        if (random) {
+          warmRandomPoster(body);
+        }
       }
     }
     catch {

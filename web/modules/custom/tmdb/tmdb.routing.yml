@@ -1,3 +1,6 @@
+route_callbacks:
+  - 'Drupal\tmdb\TmdbImage::routes'
+
 tmdb.teaser_metadata:
   path: '/teasers/metadata'
   defaults:

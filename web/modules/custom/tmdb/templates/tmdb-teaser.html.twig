@@ -3,7 +3,7 @@
   <article class="node-teaser">
     <div class="field field-poster">
       {% if poster %}
-        <img src="//image.tmdb.org/t/p/w185{{ poster }}" alt="{{ title }}" title="{{ title }}">
+        <img src="{{ tmdb_image('w185', poster) }}" alt="{{ title }}" title="{{ title }}">
       {% endif %}
     </div>
 

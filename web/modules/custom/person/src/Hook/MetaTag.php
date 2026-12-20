@@ -10,7 +10,7 @@ use Drupal\mvs\Constant;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\OpenGraph;
 use Drupal\tmdb\TmdbApiAdapter;
-use Drupal\tmdb\enum\TmdbImageFormat;
+use Drupal\tmdb\TmdbImage;
 
 final readonly class MetaTag {
 
@@ -51,7 +51,7 @@ final readonly class MetaTag {
     }
 
     if (!empty($person['profile_path'])) {
-      $image = Constant::TMDB_IMAGE_BASE_URL . TmdbImageFormat::w780->name . $person['profile_path'];
+      $image = TmdbImage::url('w780', $person['profile_path'], TRUE);
       OpenGraph::attach($attachments, 'image', $image);
     }
 

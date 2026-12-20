@@ -8,12 +8,11 @@ use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Theme\ThemeManagerInterface;
 use Drupal\Core\Url;
-use Drupal\mvs\Constant;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
 use Drupal\mvs\OpenGraph;
 use Drupal\node\NodeInterface;
-use Drupal\tmdb\enum\TmdbImageFormat;
+use Drupal\tmdb\TmdbImage;
 use Symfony\Component\DependencyInjection\Attribute\AutowireServiceClosure;
 
 final class MetaTag {
@@ -86,7 +85,7 @@ final class MetaTag {
     OpenGraph::attach($attachments, 'type', $type);
 
     if ($poster = $teaser?->posterPath($lang)) {
-      $image = Constant::TMDB_IMAGE_BASE_URL . TmdbImageFormat::w780->name . $poster;
+      $image = TmdbImage::url('w780', $poster, TRUE);
       OpenGraph::attach($attachments, 'image', $image);
     }
 

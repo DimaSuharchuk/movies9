@@ -2,16 +2,12 @@ name: Photo gallery
 status: stable
 props:
   type: object
-  required: [images, thumbnail_base, full_base]
+  required: [images]
   properties:
     images:
       type: array
       items:
         type: string
-    thumbnail_base:
-      type: string
-    full_base:
-      type: string
 libraryOverrides:
   dependencies:
     - core/drupal

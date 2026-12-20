@@ -1,4 +1,8 @@
 services:
+  tmdb.image_extension:
+    class: Drupal\tmdb\ImageExtension
+    tags:
+      - { name: twig.extension }
   tmdb.api:
     class: Drupal\tmdb\Api
   tmdb.executor:

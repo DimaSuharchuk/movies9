@@ -1,7 +1,7 @@
 <div class="photo-gallery container responsive-grid">
   {% for path in images %}
-    <button type="button" data-full="{{ full_base ~ path }}" aria-label="{{ 'Enlarge photo @number'|t({'@number': loop.index}) }}">
-      <img src="{{ thumbnail_base ~ path }}" alt="" width="185" height="278" loading="lazy">
+    <button type="button" data-full="{{ tmdb_image('w780', path) }}" aria-label="{{ 'Enlarge photo @number'|t({'@number': loop.index}) }}">
+      <img src="{{ tmdb_image('w185', path) }}" alt="" width="185" height="278" loading="lazy">
     </button>
   {% endfor %}
   <dialog aria-label="{{ 'Photo'|t }}">

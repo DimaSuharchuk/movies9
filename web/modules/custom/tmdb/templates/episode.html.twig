@@ -2,7 +2,7 @@
 
   <div class="field field-episode-image">
     {% if still_path %}
-      <img src="//image.tmdb.org/t/p/w400{{ still_path }}" alt="{{ title }}" title="{{ title }}">
+      <img src="{{ tmdb_image('w400', still_path) }}" alt="{{ title }}" title="{{ title }}">
     {% endif %}
   </div>
 

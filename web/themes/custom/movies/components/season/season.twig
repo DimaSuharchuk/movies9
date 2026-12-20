@@ -2,7 +2,7 @@
   <h2>{{ 'Seasons'|t }}</h2>
   {{ include('movies:media-tabs', {links: tabs, seasons: true}, false) }}
   {% if poster_path %}
-    <img src="https://image.tmdb.org/t/p/w400{{ poster_path }}" alt="{{ title }}" width="400" height="600">
+    <img src="{{ tmdb_image('w400', poster_path) }}" alt="{{ title }}" width="400" height="600">
   {% endif %}
   <div class="season-info">
     {{ original_title }}

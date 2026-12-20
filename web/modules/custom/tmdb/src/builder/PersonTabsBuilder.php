@@ -6,10 +6,8 @@ use Drupal\Core\Htmx\Htmx;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
-use Drupal\mvs\Constant;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
-use Drupal\tmdb\enum\TmdbImageFormat;
 
 final class PersonTabsBuilder {
 
@@ -68,11 +66,7 @@ final class PersonTabsBuilder {
     return [
       '#type' => 'component',
       '#component' => 'tmdb:photo-gallery',
-      '#props' => [
-        'images' => $images,
-        'thumbnail_base' => Constant::TMDB_IMAGE_BASE_URL . TmdbImageFormat::w185->name,
-        'full_base' => Constant::TMDB_IMAGE_BASE_URL . TmdbImageFormat::w780->name,
-      ],
+      '#props' => ['images' => $images],
     ];
   }
 

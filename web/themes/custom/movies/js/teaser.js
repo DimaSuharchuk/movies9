@@ -25,18 +25,15 @@
   }
 
   function warmImage(src, size = 'w400') {
-    // Teasers use w92 or w185. Full pages use the same file at w400.
-    const file = src?.match(
-      /^https?:\/\/image\.tmdb\.org\/t\/p\/w(?:92|185|400)(\/.+)$/,
-    );
+    const format = /(\/images|^https:\/\/image\.tmdb\.org\/t\/p)\/w(?:92|185|400)\//;
 
-    if (!file) {
+    if (!src || !format.test(src)) {
       return;
     }
 
     const image = new Image();
     image.fetchPriority = 'low';
-    image.src = 'https://image.tmdb.org/t/p/' + size + file[1];
+    image.src = src.replace(format, '$1/' + size + '/');
   }
 
   function warmPosters(html, catalog) {

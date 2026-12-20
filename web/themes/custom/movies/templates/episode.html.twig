@@ -1,6 +1,6 @@
 <div class="episode">
   {% if still_path %}
-    <img src="https://image.tmdb.org/t/p/w400{{ still_path }}" alt="{{ title }}" width="400" height="225" loading="lazy">
+    <img src="{{ tmdb_image('w400', still_path) }}" alt="{{ title }}" width="400" height="225" loading="lazy">
   {% endif %}
   <div class="episode-info">
     {{ original_title }}

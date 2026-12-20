@@ -2,6 +2,7 @@
   'use strict';
 
   const selector = 'a:is([data-redirect], [href]):not([download])';
+  const randomClick = 'movies.randomClick';
   const destinations = new Map();
   let candidate;
   let hoverTimer;
@@ -132,6 +133,34 @@
     };
   });
 
+  // A new document may get neither pointerover nor :hover until the mouse moves.
+  function restoreRandomHover() {
+    try {
+      const saved = sessionStorage.getItem(randomClick);
+
+      if (!saved) {
+        return;
+      }
+
+      sessionStorage.removeItem(randomClick);
+      const { x, y, time } = JSON.parse(saved);
+
+      if (Date.now() - time > 10000) {
+        return;
+      }
+
+      const link = document.getElementById('random-movie-button');
+
+      if (link?.contains(document.elementFromPoint(x, y))) {
+        mouseActive = true;
+        scheduleHover(link, true);
+      }
+    }
+    catch {
+      // Storage can be disabled. Normal pointer events still work.
+    }
+  }
+
   function cancelNavigation() {
     navigation = null;
   }
@@ -156,6 +185,19 @@
 
     if (!link || link.target || link.dataset.hxGet) {
       return;
+    }
+
+    if (link.id === 'random-movie-button' && event.pointerType === 'mouse') {
+      try {
+        sessionStorage.setItem(randomClick, JSON.stringify({
+          x: event.clientX,
+          y: event.clientY,
+          time: Date.now(),
+        }));
+      }
+      catch {
+        // Never block navigation when storage is unavailable.
+      }
     }
 
     const redirect = source(link);
@@ -191,7 +233,7 @@
     }
   });
 
-  function scheduleHover(link) {
+  function scheduleHover(link, restored = false) {
     cancelHover();
 
     if (!link || scrollTimer || document.hidden) {
@@ -202,7 +244,7 @@
     hoverTimer = setTimeout(() => {
       hoverTimer = null;
 
-      if (!pending && link.matches(':hover')) {
+      if (!pending && (restored || link.matches(':hover'))) {
         warm(link);
       }
     }, 125);
@@ -258,6 +300,7 @@
     !connection?.saveData
     && !['slow-2g', '2g'].includes(connection?.effectiveType)
   ) {
+    restoreRandomHover();
     document.addEventListener('pointerover', trackPointer, true);
     document.addEventListener('pointerout', (event) => {
       if (!event.relatedTarget) {

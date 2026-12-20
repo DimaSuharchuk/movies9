@@ -24,7 +24,7 @@
     return link.dataset.redirect ?? link.getAttribute('href');
   }
 
-  function warmImage(src) {
+  function warmImage(src, size = 'w400') {
     // Teasers use w92 or w185. Full pages use the same file at w400.
     const file = src?.match(
       /^https?:\/\/image\.tmdb\.org\/t\/p\/w(?:92|185|400)(\/.+)$/,
@@ -36,13 +36,24 @@
 
     const image = new Image();
     image.fetchPriority = 'low';
-    image.src = 'https://image.tmdb.org/t/p/w400' + file[1];
+    image.src = 'https://image.tmdb.org/t/p/' + size + file[1];
   }
 
-  function warmRandomPoster(html) {
+  function warmPosters(html, catalog) {
     // Keep all other images and scripts inert while locating the poster.
     const template = document.createElement('template');
     template.innerHTML = html;
+
+    if (catalog) {
+      const cards = template.content.querySelectorAll('.node-teaser img');
+
+      for (const card of Array.from(cards).slice(0, 12)) {
+        warmImage(card.src, 'w185');
+      }
+
+      return;
+    }
+
     warmImage(template.content.querySelector('.media-poster img')?.src);
   }
 
@@ -57,8 +68,9 @@
     const direct = /^\/(person|node)\/[1-9]\d*$/.test(path);
     const collection = /^\/node\/[1-9]\d*\/collection$/.test(path);
     const media = /^\/redirect-handler\/(movie|tv)\/[1-9]\d*$/.test(path);
+    const catalog = /^\/(?:uk|en|home|movie|tv|animation)?$/.test(path);
 
-    if (!collection && !direct && !media) {
+    if (!collection && !direct && !media && !catalog) {
       return;
     }
 
@@ -80,10 +92,10 @@
     pending = {
       redirect,
       collectionUrl: collection ? url.href : null,
-      promise: prefetch(url, redirect, direct || collection),
+      promise: prefetch(url, redirect, !media, catalog),
     };
 
-    if (!collection) {
+    if (media || direct) {
       warmImage(link.querySelector('img')?.src);
     }
 
@@ -95,7 +107,7 @@
     }
   }
 
-  async function prefetch(url, redirect, direct) {
+  async function prefetch(url, redirect, direct, catalog = false) {
     try {
       const response = await fetch(url, {
         mode: 'same-origin',
@@ -110,8 +122,8 @@
         response.status === 200
         && (direct ? destination.href === url.href : isNode)
       ) {
-        if (randomPath.test(redirect)) {
-          warmRandomPoster(await response.text());
+        if (catalog || randomPath.test(redirect)) {
+          warmPosters(await response.text(), catalog);
 
           return destination.pathname;
         }

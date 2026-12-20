@@ -17,6 +17,7 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
  */
 final readonly class CatalogController implements ContainerInjectionInterface {
 
+  private const int PAGE_TTL = 5;
   private const int GENRE_LIMIT = 3;
 
   public function __construct(
@@ -74,6 +75,9 @@ final readonly class CatalogController implements ContainerInjectionInterface {
       ]);
     }
 
+    // Internal Page Cache uses Expires, independently of render cache max-age.
+    $expires = $request->server->getInt('REQUEST_TIME') + self::PAGE_TTL;
+
     return [
       '#theme' => 'mvs_catalog',
       '#genres' => $genres,
@@ -82,7 +86,13 @@ final readonly class CatalogController implements ContainerInjectionInterface {
       '#items' => $batch['items'],
       '#ids' => $batch['ids'],
       '#more' => $batch['more'],
-      '#attached' => ['library' => ['mvs/catalog']],
+      '#attached' => [
+        'library' => ['mvs/catalog'],
+        'http_header' => [
+          ['Expires', gmdate('D, d M Y H:i:s \G\M\T', $expires)],
+          ['Cache-Control', 'private, max-age=' . self::PAGE_TTL],
+        ],
+      ],
       '#cache' => ['max-age' => 0],
     ];
   }

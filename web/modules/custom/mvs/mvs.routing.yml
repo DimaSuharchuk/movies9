@@ -119,8 +119,6 @@ mvs.catalog.home:
   requirements:
     _permission: 'access content'
   methods: [GET, POST]
-  options:
-    no_cache: TRUE
 
 mvs.catalog.movie:
   path: '/movie'
@@ -130,8 +128,6 @@ mvs.catalog.movie:
   requirements:
     _permission: 'access content'
   methods: [GET, POST]
-  options:
-    no_cache: TRUE
 
 mvs.catalog.tv:
   path: '/tv'
@@ -141,8 +137,6 @@ mvs.catalog.tv:
   requirements:
     _permission: 'access content'
   methods: [GET, POST]
-  options:
-    no_cache: TRUE
 
 mvs.catalog.animation:
   path: '/animation'
@@ -152,8 +146,6 @@ mvs.catalog.animation:
   requirements:
     _permission: 'access content'
   methods: [GET, POST]
-  options:
-    no_cache: TRUE
 
 mvs.search:
   path: '/search/titles'

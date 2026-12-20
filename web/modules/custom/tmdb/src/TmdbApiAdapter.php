@@ -2,7 +2,6 @@
 
 namespace Drupal\tmdb;
 
-use Drupal\Core\Lock\LockBackendInterface;
 use Drupal\mvs\DateHelper;
 use Drupal\mvs\enum\Language;
 use Drupal\mvs\enum\NodeBundle;
@@ -27,7 +26,6 @@ class TmdbApiAdapter {
     private readonly TeaserImporter $importer,
     private readonly RequestExecutor $executor,
     private readonly Teasers $teasers,
-    private readonly LockBackendInterface $lock,
     private readonly SearchStorage $search,
     private readonly DateHelper $dates,
   ) {
@@ -96,27 +94,7 @@ class TmdbApiAdapter {
   public function getSeason(int $tv_tmdb_id, int $season_number, Language $lang, bool $only_cached = FALSE): ?array {
     $query = new Seasons($tv_tmdb_id, $season_number, $lang);
 
-    $season = $this->executor->execute($query, TRUE);
-
-    if ($season !== NULL || $only_cached) {
-      return $season;
-    }
-
-    // Runtime calculation and the season tab can request the same file.
-    $key = "tmdb:season:$tv_tmdb_id:$season_number:$lang->value";
-
-    if (!$this->lock->acquire($key)) {
-      $this->lock->wait($key, 10);
-
-      return $this->executor->execute($query, TRUE);
-    }
-
-    try {
-      return $this->executor->execute($query);
-    }
-    finally {
-      $this->lock->release($key);
-    }
+    return $this->executor->execute($query, $only_cached);
   }
 
   public function getEpisodeImdbId(int $tv_tmdb_id, int $season_number, int $episode_number, bool $only_cached = FALSE): ?string {

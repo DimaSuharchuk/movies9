@@ -58,8 +58,9 @@ final class SearchTest extends KernelTestBase {
     ]);
     $request = $this->search('м', Language::uk);
     $storage = $this->createMock(FileStorage::class);
-    $storage->expects($this->exactly(2))->method('load')->willReturn(
+    $storage->expects($this->exactly(3))->method('load')->willReturn(
       ['total_pages' => 2, 'total_results' => 21, 'results' => []],
+      NULL,
       NULL,
     );
     $storage->expects($this->exactly(4))->method('save')->willReturn(TRUE, TRUE, FALSE, TRUE);
@@ -173,7 +174,9 @@ final class SearchTest extends KernelTestBase {
     $api->method('client')->willReturn($client);
 
     // Each submission is a separate HTTP request.
-    return new RequestExecutor($api, $storage, new NullLogger())->execute($request);
+    $executor = new RequestExecutor($api, $storage, new NullLogger(), $this->container->get('lock'));
+
+    return $executor->execute($request);
   }
 
   private function search(string $phrase, Language $lang, int $page = 1): Search {

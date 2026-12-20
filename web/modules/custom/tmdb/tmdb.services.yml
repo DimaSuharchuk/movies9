@@ -3,7 +3,7 @@ services:
     class: Drupal\tmdb\Api
   tmdb.executor:
     class: Drupal\tmdb\RequestExecutor
-    arguments: ['@tmdb.api', '@tmdb.local_storage', '@logger.channel.tmdb']
+    arguments: ['@tmdb.api', '@tmdb.local_storage', '@logger.channel.tmdb', '@lock']
   tmdb.teasers:
     class: Drupal\tmdb\Teasers
     arguments:
@@ -18,7 +18,6 @@ services:
       - '@tmdb.teaser_importer'
       - '@tmdb.executor'
       - '@tmdb.teasers'
-      - '@lock'
       - '@tmdb.search_storage'
       - '@date_helper'
   tmdb.search_storage:

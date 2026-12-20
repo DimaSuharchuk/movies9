@@ -3,6 +3,9 @@
 
   const selector = 'a:is([data-redirect], [href]):not([download])';
   const destinations = new Map();
+  const nodePath = /^\/(?:uk\/|en\/)?node\/[1-9]\d*$/;
+  const randomPath = /^\/(?:uk\/|en\/)?random$/;
+  let randomPending;
   let candidate;
   let hoverTimer;
   let scrollTimer;
@@ -55,7 +58,7 @@
     const collection = /^\/node\/[1-9]\d*\/collection$/.test(path);
     const media = /^\/redirect-handler\/(movie|tv)\/[1-9]\d*$/.test(path);
 
-    if (!collection && !direct && !media && path !== '/random') {
+    if (!collection && !direct && !media) {
       return;
     }
 
@@ -80,7 +83,7 @@
       promise: prefetch(url, redirect, direct || collection),
     };
 
-    if (media || direct) {
+    if (!collection) {
       warmImage(link.querySelector('img')?.src);
     }
 
@@ -101,19 +104,20 @@
         signal: AbortSignal.timeout(10000),
       });
       const destination = new URL(response.url);
-      const isNode = /^\/(?:uk\/|en\/)?node\/[1-9]\d*$/.test(destination.pathname);
+      const isNode = nodePath.test(destination.pathname);
 
       if (
         response.status === 200
         && (direct ? destination.href === url.href : isNode)
       ) {
-        const random = redirect.endsWith('/random');
-        const body = random ? await response.text() : await response.arrayBuffer();
-        destinations.set(redirect, destination.href);
+        if (randomPath.test(redirect)) {
+          warmRandomPoster(await response.text());
 
-        if (random) {
-          warmRandomPoster(body);
+          return destination.pathname;
         }
+
+        await response.arrayBuffer();
+        destinations.set(redirect, destination.href);
       }
     }
     catch {
@@ -121,12 +125,61 @@
     }
   }
 
-  function follow(redirect) {
-    const destination = destinations.get(redirect);
+  function savedRandom(redirect) {
+    const path = localStorage.getItem('movies:' + redirect);
+    const prefix = redirect.replace(/random$/, 'node/');
 
-    // Consume the draw so Back followed by another click gets a new movie.
-    if (redirect.endsWith('/random')) {
-      destinations.delete(redirect);
+    if (nodePath.test(path) && path.startsWith(prefix)) {
+      return path;
+    }
+  }
+
+  function prepareRandom() {
+    const link = document.getElementById('random-movie-button');
+    const redirect = link?.getAttribute('href');
+
+    if (!randomPath.test(redirect)) {
+      return;
+    }
+
+    const key = 'movies:' + redirect;
+
+    // Another tab may have filled the reserve while we waited for the lock.
+    async function fillRandom() {
+      if (savedRandom(redirect)) {
+        return;
+      }
+
+      const path = await prefetch(new URL(link.href), redirect, false);
+
+      if (path) {
+        localStorage.setItem(key, path);
+      }
+    }
+
+    const promise = navigator.locks
+      ? navigator.locks.request(key, fillRandom)
+      : fillRandom();
+
+    randomPending = {
+      redirect,
+      promise: promise.catch(() => {
+        // Storage or locking may be unavailable.
+      }),
+    };
+  }
+
+  function follow(redirect) {
+    let destination = destinations.get(redirect);
+
+    if (randomPath.test(redirect)) {
+      try {
+        destination = savedRandom(redirect);
+        localStorage.removeItem('movies:' + redirect);
+      }
+      catch {
+        // Fall back to the original random route.
+      }
     }
 
     location.assign(destination ?? redirect);
@@ -200,14 +253,15 @@
       return;
     }
 
-    if (redirect !== pending?.redirect) {
+    const warmup = randomPath.test(redirect) ? randomPending : pending;
+
+    if (warmup?.redirect !== redirect) {
       return;
     }
 
     event.preventDefault();
-    const { promise } = pending;
     navigation = event;
-    await waitForWarmup(promise);
+    await waitForWarmup(warmup.promise);
 
     if (navigation === event && link.isConnected && source(link) === redirect) {
       cancelNavigation();
@@ -290,6 +344,19 @@
     !connection?.saveData
     && !['slow-2g', '2g'].includes(connection?.effectiveType)
   ) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', prepareRandom);
+    }
+    else {
+      prepareRandom();
+    }
+
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) {
+        prepareRandom();
+      }
+    });
+
     document.addEventListener('pointerover', trackPointer, true);
     document.addEventListener('pointerout', (event) => {
       if (!event.relatedTarget) {

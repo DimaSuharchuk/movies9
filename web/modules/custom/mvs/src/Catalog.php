@@ -5,7 +5,9 @@ namespace Drupal\mvs;
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Database\Connection;
+use Drupal\Core\Database\Query\SelectInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\mvs\enum\Language;
 use Drupal\tmdb\builder\TeaserBuilder;
 
@@ -21,6 +23,7 @@ final readonly class Catalog {
     private EntityTypeManagerInterface $entities,
     private CacheBackendInterface $cache,
     private TeaserBuilder $teasers,
+    private ModuleHandlerInterface $modules,
   ) {}
 
   public function genres(string $section, string $langcode): array {
@@ -67,6 +70,77 @@ final readonly class Catalog {
   }
 
   public function batch(string $section, string $langcode, array $genres, array $seen): array {
+    $nodes = $this->select($section, $langcode, $genres, $seen);
+    $more = count($nodes) > self::SIZE;
+    $items = $this->cards(array_slice($nodes, 0, self::SIZE, TRUE), Language::from($langcode));
+
+    return [
+      'items' => $items ? [
+        '#theme' => 'tmdb_teasers',
+        '#first_batch' => !$seen,
+        '#items' => $items,
+      ] : [],
+      'ids' => array_keys($items),
+      'more' => $more,
+    ];
+  }
+
+  /**
+   * Returns up to one extra candidate to detect another page.
+   *
+   * @return array<int, array{string, int}>
+   *   Bundle and TMDb ID keyed by node ID.
+   */
+  private function select(string $section, string $langcode, array $genres, array $seen): array {
+    // Keep arbitrary filter combinations and per-account grants out of cache.
+    if ($genres || $this->modules->hasImplementations('node_grants')) {
+      $query = $this->query($section, $langcode, $genres);
+
+      if ($seen) {
+        $query->condition('n.nid', $seen, 'NOT IN');
+      }
+
+      return self::candidates($query->orderRandom()->range(0, self::SIZE + 1));
+    }
+
+    $cid = "mvs:catalog:$section:$langcode";
+
+    if ($cached = $this->cache->get($cid)) {
+      $pool = $cached->data;
+    }
+    else {
+      $pool = self::candidates($this->query($section, $langcode, []));
+      $this->cache->set($cid, $pool, Cache::PERMANENT, ['node_list']);
+    }
+
+    foreach ($seen as $id) {
+      unset($pool[$id]);
+    }
+
+    $ids = count($pool) > self::SIZE
+      ? array_rand($pool, self::SIZE + 1)
+      : array_keys($pool);
+    shuffle($ids);
+    $nodes = [];
+
+    foreach ($ids as $id) {
+      $nodes[$id] = $pool[$id];
+    }
+
+    return $nodes;
+  }
+
+  private static function candidates(SelectInterface $query): array {
+    $nodes = [];
+
+    foreach ($query->execute() as $node) {
+      $nodes[$node->nid] = [$node->type, (int) $node->tmdb_id];
+    }
+
+    return $nodes;
+  }
+
+  private function query(string $section, string $langcode, array $genres): SelectInterface {
     $query = $this->database->select('node_field_data', 'n')
       ->addTag('node_access')
       ->addMetaData('langcode', $langcode)
@@ -77,10 +151,6 @@ final readonly class Catalog {
 
     $query->innerJoin('node__field_tmdb_id', 'm', 'm.entity_id = n.nid AND m.deleted = 0');
     $query->addField('m', 'field_tmdb_id_value', 'tmdb_id');
-
-    if ($seen) {
-      $query->condition('n.nid', $seen, 'NOT IN');
-    }
 
     // Each genre must match. EXISTS avoids duplicate rows on multivalue fields.
     if ($section !== 'home') {
@@ -106,23 +176,7 @@ final readonly class Catalog {
       }
     }
 
-    $nodes = $query
-      ->orderRandom()
-      ->range(0, self::SIZE + 1)
-      ->execute()
-      ->fetchAllAssoc('nid');
-    $more = count($nodes) > self::SIZE;
-    $items = $this->cards(array_slice($nodes, 0, self::SIZE, TRUE), Language::from($langcode));
-
-    return [
-      'items' => $items ? [
-        '#theme' => 'tmdb_teasers',
-        '#first_batch' => !$seen,
-        '#items' => $items,
-      ] : [],
-      'ids' => array_keys($items),
-      'more' => $more,
-    ];
+    return $query;
   }
 
   /**
@@ -132,15 +186,15 @@ final readonly class Catalog {
     $groups = [];
     $items = [];
 
-    foreach ($nodes as $node) {
-      $groups[$node->type][] = (int) $node->tmdb_id;
+    foreach ($nodes as [$type, $tmdb_id]) {
+      $groups[$type][] = $tmdb_id;
     }
 
     $cards = $this->teasers->cards($groups, $lang);
 
-    foreach ($nodes as $id => $node) {
-      if (isset($cards[$node->type][$node->tmdb_id])) {
-        $items[$id] = $cards[$node->type][$node->tmdb_id];
+    foreach ($nodes as $id => [$type, $tmdb_id]) {
+      if (isset($cards[$type][$tmdb_id])) {
+        $items[$id] = $cards[$type][$tmdb_id];
       }
     }
 

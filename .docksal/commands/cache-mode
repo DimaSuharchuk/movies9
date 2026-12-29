@@ -25,4 +25,4 @@ case "${1:-status}" in
   *) echo "Usage: fin cache-mode dev|prod|status" >&2; exit 2 ;;
 esac
 
-fin drush cr
+fin exec vendor/bin/dr cr

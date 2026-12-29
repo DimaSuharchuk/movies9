@@ -40,8 +40,7 @@
         "dimasuharchuk/snowfall": "*",
         "drupal/core-composer-scaffold": "^12",
         "drupal/core-recommended": "^12",
-        "drush/drush": "14.x-dev",
-        "grasmash/yaml-cli": "4.x-dev",
+        "drush/drush": "^15.0",
         "php-tmdb/api": "^4"
     },
     "conflict": {
